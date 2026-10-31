@@ -245,8 +245,8 @@ class IndexingSharedData(object):
             (project.name,)))
         self.last_added = time.time()
 
-    def next_ts(self, delay):
-        return time.time() + delay
+    def next_ts(self, delay: float) -> float:
+        return time.monotonic() + delay
 
     def add_errored(self, is_from_mirror, serial, indexname, names, ts=None, delay=11):
         if ts is None:
@@ -283,12 +283,12 @@ class IndexingSharedData(object):
         log.info("Queuing projects for index update")
         queued_counter = itertools.count()
         queued = next(queued_counter)
-        last_time = time.time()
+        last_time = time.monotonic()
         mirror_projects = {}
         processed = 0
         for processed, project in enumerate(projects, start=1):
-            if time.time() - last_time > 5:
-                last_time = time.time()
+            if time.monotonic() - last_time > 5:
+                last_time = time.monotonic()
                 log.info(
                     "Processed a total of %s/%s projects and queued %s so far. "
                     "Currently in %s",
@@ -334,8 +334,8 @@ class IndexingSharedData(object):
             self.extend(_projects, at_serial)
         log.info("Processed a total of %s projects and queued %s", processed, queued)
 
-    def is_in_future(self, ts):
-        return ts > time.time()
+    def is_in_future(self, ts: float) -> bool:
+        return ts > time.monotonic()
 
     def process_next_errored(self, handler):
         try:
@@ -465,15 +465,15 @@ class IndexerThread(object):
 
     def thread_run(self):
         thread_push_log("[IDX]")
-        last_time = time.time()
+        last_time = time.monotonic()
         event_serial = None
         serial = -1
         # let other threads initialize
         self.thread.sleep(1.0)
         while 1:
             try:
-                if time.time() - last_time > 5:
-                    last_time = time.time()
+                if time.monotonic() - last_time > 5:
+                    last_time = time.monotonic()
                     size = self.shared_data.queue.qsize()
                     if size:
                         log.info("Indexer queue size ~ %s" % size)
