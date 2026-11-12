@@ -565,5 +565,4 @@ def adapt_iwriter2(iface: IWriter2, obj: Any) -> Any:
 def adapt(iface: Interface, obj: Any) -> Any:
     if iface in _adapters:
         return _adapters[iface](iface, obj)
-    msg = f"don't know how to adapt {obj!r} to {iface.getName()!r}."  # type: ignore[attr-defined]
-    raise ValueError(msg)
+    return None
