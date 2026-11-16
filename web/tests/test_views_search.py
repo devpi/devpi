@@ -1,4 +1,5 @@
 from devpi_common.archive import zip_dict
+from devpi_server.normalized import normalize_name
 from devpi_web.indexing import ProjectIndexingInfo
 from devpi_web.main import get_indexer
 import pytest
@@ -154,9 +155,15 @@ def test_search_root_pypi(mapp, testapp, pypistage):
         stage = mapp.xom.model.getstage(pypistage.name)
         indexer.update_projects(
             [
-                ProjectIndexingInfo(stage=stage, name="pkg1", num_names=3),
-                ProjectIndexingInfo(stage=stage, name="pkg2", num_names=3),
-                ProjectIndexingInfo(stage=stage, name="pkg.foo", num_names=3),
+                ProjectIndexingInfo(
+                    stage=stage, projectname=normalize_name("pkg1"), num_names=3
+                ),
+                ProjectIndexingInfo(
+                    stage=stage, projectname=normalize_name("pkg2"), num_names=3
+                ),
+                ProjectIndexingInfo(
+                    stage=stage, projectname=normalize_name("pkg.foo"), num_names=3
+                ),
             ],
             clear=True,
         )
@@ -300,9 +307,15 @@ def test_pip_search(mapp, pypistage, testapp):
         stage = mapp.xom.model.getstage(pypistage.name)
         indexer.update_projects(
             [
-                ProjectIndexingInfo(stage=stage, name="pkg1", num_names=3),
-                ProjectIndexingInfo(stage=stage, name="pkg2", num_names=3),
-                ProjectIndexingInfo(stage=stage, name="pkg.foo", num_names=3),
+                ProjectIndexingInfo(
+                    stage=stage, projectname=normalize_name("pkg1"), num_names=3
+                ),
+                ProjectIndexingInfo(
+                    stage=stage, projectname=normalize_name("pkg2"), num_names=3
+                ),
+                ProjectIndexingInfo(
+                    stage=stage, projectname=normalize_name("pkg.foo"), num_names=3
+                ),
             ],
             clear=True,
         )

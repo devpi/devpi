@@ -7,9 +7,9 @@ from devpi_common.metadata import get_latest_version
 from devpi_common.metadata import get_pyversion_filetype
 from devpi_common.metadata import get_sorted_versions
 from devpi_common.types import cached_property
-from devpi_common.validation import normalize_name
 from devpi_common.viewhelp import iter_toxresults
 from devpi_server.log import threadlog as log
+from devpi_server.normalized import normalize_name
 from devpi_server.readonly import SeqViewReadonly
 from devpi_server.views import PyPIView
 from devpi_server.views import StatusView

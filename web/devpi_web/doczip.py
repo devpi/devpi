@@ -6,8 +6,9 @@ from contextlib import contextmanager
 from contextlib import suppress
 from devpi_common.archive import Archive
 from devpi_common.types import cached_property
-from devpi_common.validation import normalize_name
 from devpi_server.log import threadlog
+from devpi_server.model import Rel
+from devpi_server.normalized import normalize_name
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import TypedDict
@@ -179,7 +180,7 @@ class Docs(MutableMapping):
         self.entry: BaseFileEntry | None = None
         if version is not None:
             linkstore = stage.get_linkstore_perstage(name, version)
-            links = linkstore.get_links(rel='doczip')
+            links = linkstore.get_links(rel=Rel.DocZip)
             if links:
                 self.entry = links[0].entry
 

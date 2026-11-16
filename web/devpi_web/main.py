@@ -4,9 +4,9 @@ from chameleon.config import AUTO_RELOAD
 from chameleon.config import DEBUG_MODE
 from collections.abc import Mapping
 from devpi_common.metadata import get_latest_version
-from devpi_common.validation import normalize_name
 from devpi_server.log import threadlog
 from devpi_server.main import Fatal
+from devpi_server.normalized import normalize_name
 from devpi_web.config import add_indexer_backend_option
 from devpi_web.config import get_pluginmanager
 from devpi_web.doczip import remove_docs
@@ -320,7 +320,9 @@ def devpiserver_remote_initialnames(stage, projectnames):
         projectnames = projectnames.values()
     num_names = len(projectnames)
     ix.update_projects(
-        ProjectIndexingInfo(stage=stage, name=name, num_names=num_names)
+        ProjectIndexingInfo(
+            stage=stage, projectname=normalize_name(name), num_names=num_names
+        )
         for name in projectnames
     )
     threadlog.info("finished mirror indexing operation")
@@ -354,14 +356,26 @@ def delete_project(stage, name):
     if stage is None:
         return
     ix = get_indexer(stage.xom)
-    ix.delete_projects([ProjectIndexingInfo(stage=stage, name=name, num_names=1)])
+    ix.delete_projects(
+        [
+            ProjectIndexingInfo(
+                stage=stage, projectname=normalize_name(name), num_names=1
+            )
+        ]
+    )
 
 
 def index_project(stage, name):
     if stage is None:
         return
     ix = get_indexer(stage.xom)
-    ix.update_projects([ProjectIndexingInfo(stage=stage, name=name, num_names=1)])
+    ix.update_projects(
+        [
+            ProjectIndexingInfo(
+                stage=stage, projectname=normalize_name(name), num_names=1
+            )
+        ]
+    )
 
 
 @devpiserver_hookimpl

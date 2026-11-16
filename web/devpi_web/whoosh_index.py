@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from .compat import devpithread
 from collections import defaultdict
-from devpi_common.validation import normalize_name
 from devpi_server.log import threadlog as log
 from devpi_server.log import thread_push_log
 from devpi_server.main import Fatal
@@ -38,10 +37,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Iterable
     from collections.abc import Sequence
+    from devpi_server.normalized import NormalizedName
     from devpi_web.compat import DevpiThread
     from typing import Any
 
-    IndexerThreadHandler = Callable[[bool, int, str, list[str] | tuple[str]], None]
+    IndexerThreadHandler = Callable[
+        [bool, int, str, list[NormalizedName] | tuple[NormalizedName]], None
+    ]
 
 
 hookimpl = HookimplMarker("devpiweb")
@@ -243,11 +245,18 @@ class IndexingSharedData:
     def __init__(self) -> None:
         from queue import Empty, PriorityQueue
         self.Empty = Empty
-        self.queue: PriorityQueue[tuple[bool, int, str, list[str] | tuple[str]]] = (
-            PriorityQueue()
-        )
+        self.queue: PriorityQueue[
+            tuple[bool, int, str, list[NormalizedName] | tuple[NormalizedName]]
+        ] = PriorityQueue()
         self.error_queue: PriorityQueue[
-            tuple[float, float, bool, int, str, list[str] | tuple[str]]
+            tuple[
+                float,
+                float,
+                bool,
+                int,
+                str,
+                list[NormalizedName] | tuple[NormalizedName],
+            ]
         ] = PriorityQueue()
         self.last_added: float | None = None
         self.last_errored: float | None = None
@@ -255,11 +264,9 @@ class IndexingSharedData:
 
     def add(self, project: ProjectIndexingInfo, serial: int) -> None:
         # note the negated serial for the PriorityQueue
-        self.queue.put((
-            project.is_from_mirror,
-            -serial,
-            project.indexname,
-            (project.name,)))
+        self.queue.put(
+            (project.is_from_mirror, -serial, project.indexname, (project.projectname,))
+        )
         self.last_added = time.time()
 
     def next_ts(self, delay: float) -> float:
@@ -270,7 +277,7 @@ class IndexingSharedData:
         is_from_mirror: bool,  # noqa: FBT001
         serial: int,
         indexname: str,
-        names: list[str] | tuple[str],
+        names: list[NormalizedName] | tuple[NormalizedName],
         ts: float | None = None,
         delay: float = 11,
     ) -> None:
@@ -294,7 +301,7 @@ class IndexingSharedData:
             if differs:
                 raise ValueError("Project isn't from same index")
         for project in projects:
-            names.append(project.name)
+            names.append(project.projectname)
             if len(names) >= self.QUEUE_MAX_NAMES:
                 self.queue.put((is_from_mirror, -serial, indexname, names))
                 self.last_added = time.time()
@@ -326,7 +333,7 @@ class IndexingSharedData:
                 )
             if project.is_from_mirror:
                 # we find the last serial the project was changed to avoid re-indexing
-                name = normalize_name(project.name)
+                name = project.projectname
                 # mirrors have no docs, so we can shortcut
                 doc_num = searcher.document_number(path=f"/{project.indexname}/{name}")
                 existing = None if doc_num is None else searcher.stored_fields(doc_num)
@@ -441,7 +448,7 @@ class IndexerThread(object):
         is_from_mirror: bool,  # noqa: ARG002, FBT001
         serial: int,
         indexname: str,
-        names: list[str] | tuple[str],
+        names: list[NormalizedName] | tuple[NormalizedName],
     ) -> None:
         num_names = len(names)
         log.debug(
@@ -463,7 +470,7 @@ class IndexerThread(object):
                     for name in names:
                         data = preprocess_project(
                             ProjectIndexingInfo(
-                                stage=stage, name=name, num_names=num_names
+                                stage=stage, projectname=name, num_names=num_names
                             )
                         )
                         if data is None:
@@ -650,9 +657,11 @@ class Index:
             ('summary', 1.75),
             ('keywords', 1.75))
         data = dict((u(x), get_mutable_deepcopy(project[x])) for x in main_keys if x in project)
-        data['path'] = u"/{user}/{index}/{name}".format(
-            user=data['user'], index=data['index'],
-            name=normalize_name(data['name']))
+        data["path"] = "/{user}/{index}/{name}".format(
+            user=data["user"],
+            index=data["index"],
+            name=project["normalized_name"],
+        )
         existing = None
         doc_num = searcher.document_number(path=data['path'])
         if doc_num is not None:

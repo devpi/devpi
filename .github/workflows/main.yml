@@ -159,7 +159,7 @@ jobs:
           - project: "web"
             python-version: "3.9"
             os: "ubuntu-24.04"
-            tox-envs: "py39-server6130"
+            tox-envs: "py39-server6180"
 
     env:
       PY_COLORS: 1

@@ -1,3 +1,4 @@
+from devpi_server.normalized import normalize_name
 from devpi_web.indexing import ProjectIndexingInfo
 from devpi_web.main import get_indexer
 from devpi_web.whoosh_index import InitialQueueThread
@@ -284,8 +285,12 @@ class TestIndexingSharedData:
     def test_mirror_priority(self, shared_data):
         mirror = FakeStage('mirror')
         stage = FakeStage('stage')
-        mirror_prj = ProjectIndexingInfo(stage=mirror, name="mirror_prj", num_names=2)
-        stage_prj = ProjectIndexingInfo(stage=stage, name="stage_prj", num_names=2)
+        mirror_prj = ProjectIndexingInfo(
+            stage=mirror, projectname=normalize_name("mirror_prj"), num_names=2
+        )
+        stage_prj = ProjectIndexingInfo(
+            stage=stage, projectname=normalize_name("stage_prj"), num_names=2
+        )
         result = []
 
         def handler(is_from_mirror, serial, indexname, names):
@@ -306,13 +311,15 @@ class TestIndexingSharedData:
             shared_data.process_next(handler)
             shared_data.process_next(handler)
             assert shared_data.queue.qsize() == 0
-            assert result == ['stage_prj', 'mirror_prj']
+            assert result == [normalize_name("stage_prj"), normalize_name("mirror_prj")]
             result.clear()
 
     @pytest.mark.parametrize("index_type", ["mirror", "stage"])
     def test_serial_priority(self, index_type, shared_data):
         stage = FakeStage(index_type)
-        prj = ProjectIndexingInfo(stage=stage, name="prj", num_names=1)
+        prj = ProjectIndexingInfo(
+            stage=stage, projectname=normalize_name("prj"), num_names=1
+        )
         result = []
 
         def handler(is_from_mirror, serial, indexname, names):
@@ -331,7 +338,9 @@ class TestIndexingSharedData:
 
     def test_error_queued(self, shared_data):
         stage = FakeStage('stage')
-        prj = ProjectIndexingInfo(stage=stage, name="prj", num_names=1)
+        prj = ProjectIndexingInfo(
+            stage=stage, projectname=normalize_name("prj"), num_names=1
+        )
 
         next_ts_result = []
         handler_result = []
@@ -394,8 +403,12 @@ class TestIndexingSharedData:
     def test_extend_differing_stage(self, shared_data):
         mirror = FakeStage('mirror')
         stage = FakeStage('stage')
-        mirror_prj = ProjectIndexingInfo(stage=mirror, name="mirror_prj", num_names=2)
-        stage_prj = ProjectIndexingInfo(stage=stage, name="stage_prj", num_names=2)
+        mirror_prj = ProjectIndexingInfo(
+            stage=mirror, projectname=normalize_name("mirror_prj"), num_names=2
+        )
+        stage_prj = ProjectIndexingInfo(
+            stage=stage, projectname=normalize_name("stage_prj"), num_names=2
+        )
         with pytest.raises(ValueError, match="Project isn't from same index"):
             shared_data.extend([mirror_prj, stage_prj], 0)
 
@@ -403,7 +416,9 @@ class TestIndexingSharedData:
         shared_data.QUEUE_MAX_NAMES = 3
         mirror = FakeStage('mirror')
         prjs = [
-            ProjectIndexingInfo(stage=mirror, name=f"prj{i}", num_names=10)
+            ProjectIndexingInfo(
+                stage=mirror, projectname=normalize_name(f"prj{i}"), num_names=10
+            )
             for i in range(10)
         ]
 
@@ -444,7 +459,9 @@ class TestIndexingSharedData:
         mirror = FakeStage('mirror')
         mirror.serial = 0
         prjs = [
-            ProjectIndexingInfo(stage=mirror, name=f"prj{i}", num_names=10)
+            ProjectIndexingInfo(
+                stage=mirror, projectname=normalize_name(f"prj{i}"), num_names=10
+            )
             for i in range(10)
         ]
 
@@ -517,7 +534,11 @@ class TestIndexingSharedData:
         # add one project on the mirror at serial 0
         mirror.serials['mirror1'] = 0
         shared_data.queue_projects(
-            [ProjectIndexingInfo(stage=mirror, name="mirror1", num_names=1)],
+            [
+                ProjectIndexingInfo(
+                    stage=mirror, projectname=normalize_name("mirror1"), num_names=1
+                )
+            ],
             0,
             searcher,
         )
@@ -531,8 +552,12 @@ class TestIndexingSharedData:
         mirror.serials['mirror2'] = 1
         shared_data.queue_projects(
             [
-                ProjectIndexingInfo(stage=mirror, name="mirror1", num_names=2),
-                ProjectIndexingInfo(stage=mirror, name="mirror2", num_names=2),
+                ProjectIndexingInfo(
+                    stage=mirror, projectname=normalize_name("mirror1"), num_names=2
+                ),
+                ProjectIndexingInfo(
+                    stage=mirror, projectname=normalize_name("mirror2"), num_names=2
+                ),
             ],
             1,
             searcher,
@@ -547,9 +572,15 @@ class TestIndexingSharedData:
         stage.serials['prj'] = 2
         shared_data.queue_projects(
             [
-                ProjectIndexingInfo(stage=mirror, name="mirror1", num_names=3),
-                ProjectIndexingInfo(stage=mirror, name="mirror2", num_names=3),
-                ProjectIndexingInfo(stage=stage, name="prj", num_names=3),
+                ProjectIndexingInfo(
+                    stage=mirror, projectname=normalize_name("mirror1"), num_names=3
+                ),
+                ProjectIndexingInfo(
+                    stage=mirror, projectname=normalize_name("mirror2"), num_names=3
+                ),
+                ProjectIndexingInfo(
+                    stage=stage, projectname=normalize_name("prj"), num_names=3
+                ),
             ],
             2,
             searcher,
@@ -563,9 +594,15 @@ class TestIndexingSharedData:
         # now re-add everything at a later serial
         shared_data.queue_projects(
             [
-                ProjectIndexingInfo(stage=mirror, name="mirror1", num_names=3),
-                ProjectIndexingInfo(stage=mirror, name="mirror2", num_names=3),
-                ProjectIndexingInfo(stage=stage, name="prj", num_names=3),
+                ProjectIndexingInfo(
+                    stage=mirror, projectname=normalize_name("mirror1"), num_names=3
+                ),
+                ProjectIndexingInfo(
+                    stage=mirror, projectname=normalize_name("mirror2"), num_names=3
+                ),
+                ProjectIndexingInfo(
+                    stage=stage, projectname=normalize_name("prj"), num_names=3
+                ),
             ],
             3,
             searcher,

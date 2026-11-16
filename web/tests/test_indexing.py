@@ -1,4 +1,5 @@
 from devpi_common.archive import zip_dict
+from devpi_server.normalized import normalize_name
 from devpi_web.indexing import ProjectIndexingInfo
 from devpi_web.indexing import iter_projects
 from devpi_web.indexing import preprocess_project
@@ -33,7 +34,11 @@ def test_inheritance(xom):
 
     with xom.keyfs.read_transaction():
         stage = xom.model.getstage(dev.name)
-        preprocess_project(ProjectIndexingInfo(stage=stage, name="proj", num_names=1))
+        preprocess_project(
+            ProjectIndexingInfo(
+                stage=stage, projectname=normalize_name("proj"), num_names=1
+            )
+        )
 
 
 @pytest.mark.with_notifier

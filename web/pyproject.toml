@@ -14,7 +14,7 @@ dependencies = [
     "attrs>=22.2.0",
     "beautifulsoup4>=4.3.2,!=4.12.1",
     "defusedxml",
-    "devpi-server>=6.13.0",
+    "devpi-server>=6.18.0",
     "devpi-common>=4.0.0",
     "docutils>=0.11",
     "pygments>=1.6",

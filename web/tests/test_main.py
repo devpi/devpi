@@ -35,7 +35,7 @@ def test_devpi_mirror_initialnames(caplog, pypistage):
 def test_devpi_mirror_initialnames_original_name(caplog, pypistage):
     import logging
     caplog.set_level(logging.NOTSET)
-    from devpi_common.validation import normalize_name
+    from devpi_server.normalized import normalize_name
     from devpi_web.main import devpiserver_mirror_initialnames
     from devpi_web.main import get_indexer
     projects = set(["Django", "pytest", "ploy_ansible"])
