@@ -148,23 +148,28 @@ def test_search_deleted_all_versions(mapp, testapp):
 def test_search_root_pypi(mapp, testapp, pypistage):
     pypistage.mock_simple("pkg1", '<a href="/pkg1-2.6.zip" /a>')
     pypistage.mock_simple("pkg2", '')
+    pypistage.mock_simple("pkg.foo", "")
     indexer = get_indexer(mapp.xom)
     with mapp.xom.keyfs.read_transaction():
         stage = mapp.xom.model.getstage(pypistage.name)
         indexer.update_projects(
             [
-                ProjectIndexingInfo(stage=stage, name="pkg1", num_names=2),
-                ProjectIndexingInfo(stage=stage, name="pkg2", num_names=2),
+                ProjectIndexingInfo(stage=stage, name="pkg1", num_names=3),
+                ProjectIndexingInfo(stage=stage, name="pkg2", num_names=3),
+                ProjectIndexingInfo(stage=stage, name="pkg.foo", num_names=3),
             ],
             clear=True,
         )
     indexer.indexer_thread.wait()
     r = testapp.xget(200, '/+search?query=pkg')
     search_results = r.html.select('.searchresults > dl > dt a')
-    assert len(search_results) == 2
-    assert sorted((compareable_text(l.text), l.attrs['href']) for l in search_results) == [
+    assert sorted(
+        (compareable_text(l.text), l.attrs["href"]) for l in search_results
+    ) == [
+        ("pkg.foo", "http://localhost/root/pypi/pkg-foo"),
         ("pkg1", "http://localhost/root/pypi/pkg1"),
-        ("pkg2", "http://localhost/root/pypi/pkg2")]
+        ("pkg2", "http://localhost/root/pypi/pkg2"),
+    ]
 
 
 @pytest.mark.with_indexer
@@ -285,6 +290,7 @@ def test_pip_search(mapp, pypistage, testapp):
     api = mapp.create_and_use(indexconfig=dict(bases=[pypistage.name]))
     pypistage.mock_simple("pkg1", '<a href="/pkg1-2.6.zip" /a>')
     pypistage.mock_simple("pkg2", '')
+    pypistage.mock_simple("pkg.foo", "")
     # we need to set dummy data, so we can use waithooks
     mapp.set_versiondata({"name": "pkg2", "version": "2.7"}, waithooks=True)
     # now we can access the indexer directly without causing locking issues
@@ -294,8 +300,9 @@ def test_pip_search(mapp, pypistage, testapp):
         stage = mapp.xom.model.getstage(pypistage.name)
         indexer.update_projects(
             [
-                ProjectIndexingInfo(stage=stage, name="pkg1", num_names=2),
-                ProjectIndexingInfo(stage=stage, name="pkg2", num_names=2),
+                ProjectIndexingInfo(stage=stage, name="pkg1", num_names=3),
+                ProjectIndexingInfo(stage=stage, name="pkg2", num_names=3),
+                ProjectIndexingInfo(stage=stage, name="pkg.foo", num_names=3),
             ],
             clear=True,
         )
@@ -337,14 +344,17 @@ def test_pip_search(mapp, pypistage, testapp):
     (data, method) = get_xmlrpc_data(r.body)
     assert method is None
     items = sorted(data[0], key=itemgetter('_pypi_ordering', 'name'))
-    assert len(items) == 2
+    assert len(items) == 3
     # we only use cached data, so the version is empty
-    assert items[0]['name'] == 'pkg1'
+    assert items[0]["name"] == "pkg.foo"
     assert items[0]['summary'] == '[root/pypi]'
     assert items[0]['version'] == ''
-    assert items[1]['name'] == 'pkg2'
-    assert items[1]['summary'] == '[user1/dev] foo'
-    assert items[1]['version'] == '2.7'
+    assert items[1]["name"] == "pkg1"
+    assert items[1]["summary"] == "[root/pypi]"
+    assert items[1]["version"] == ""
+    assert items[2]["name"] == "pkg2"
+    assert items[2]["summary"] == "[user1/dev] foo"
+    assert items[2]["version"] == "2.7"
     # without root/pypi, we only get data from the private index
     r = mapp.modify_index(api.stagename, indexconfig=dict(bases=()))
     r = testapp.post('/%s/' % api.stagename, body, headers=headers)
