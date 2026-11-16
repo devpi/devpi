@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from .compat import devpithread
 from collections import defaultdict
 from devpi_common.validation import normalize_name
@@ -12,6 +14,7 @@ from devpi_web.indexing import preprocess_project
 from devpi_web.main import get_indexer
 from pathlib import Path
 from pluggy import HookimplMarker
+from typing import TYPE_CHECKING
 from whoosh import fields
 from whoosh.analysis import Filter, LowercaseFilter, RegexTokenizer
 from whoosh.analysis import Token, Tokenizer
@@ -29,6 +32,16 @@ import shutil
 import sys
 import time
 import traceback
+
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from collections.abc import Iterable
+    from collections.abc import Sequence
+    from devpi_web.compat import DevpiThread
+    from typing import Any
+
+    IndexerThreadHandler = Callable[[bool, int, str, list[str] | tuple[str]], None]
 
 
 hookimpl = HookimplMarker("devpiweb")
@@ -221,22 +234,26 @@ def update_schema(ix, schema):
         writer.commit()
 
 
-class IndexingSharedData(object):
+class IndexingSharedData:
     QUEUE_MAX_NAMES = 2500
     QUEUE_TIMEOUT = 1
     ERROR_QUEUE_DELAY_MULTIPLIER = 1.5
     ERROR_QUEUE_MAX_DELAY = 60 * 60
 
-    def __init__(self):
+    def __init__(self) -> None:
         from queue import Empty, PriorityQueue
         self.Empty = Empty
-        self.queue = PriorityQueue()
-        self.error_queue = PriorityQueue()
-        self.last_added = None
-        self.last_errored = None
-        self.last_processed = None
+        self.queue: PriorityQueue[tuple[bool, int, str, list[str] | tuple[str]]] = (
+            PriorityQueue()
+        )
+        self.error_queue: PriorityQueue[
+            tuple[float, float, bool, int, str, list[str] | tuple[str]]
+        ] = PriorityQueue()
+        self.last_added: float | None = None
+        self.last_errored: float | None = None
+        self.last_processed: float | None = None
 
-    def add(self, project, serial):
+    def add(self, project: ProjectIndexingInfo, serial: int) -> None:
         # note the negated serial for the PriorityQueue
         self.queue.put((
             project.is_from_mirror,
@@ -248,7 +265,15 @@ class IndexingSharedData(object):
     def next_ts(self, delay: float) -> float:
         return time.monotonic() + delay
 
-    def add_errored(self, is_from_mirror, serial, indexname, names, ts=None, delay=11):
+    def add_errored(
+        self,
+        is_from_mirror: bool,  # noqa: FBT001
+        serial: int,
+        indexname: str,
+        names: list[str] | tuple[str],
+        ts: float | None = None,
+        delay: float = 11,
+    ) -> None:
         if ts is None:
             ts = self.next_ts(delay)
         # this priority queue is ordered by time stamp
@@ -256,7 +281,7 @@ class IndexingSharedData(object):
             (ts, delay, is_from_mirror, serial, indexname, names))
         self.last_errored = time.time()
 
-    def extend(self, projects, serial):
+    def extend(self, projects: Sequence[ProjectIndexingInfo], serial: int) -> None:
         if not projects:
             return
         names = []
@@ -279,12 +304,14 @@ class IndexingSharedData(object):
             self.queue.put((is_from_mirror, -serial, indexname, names))
             self.last_added = time.time()
 
-    def queue_projects(self, projects, at_serial, searcher):
+    def queue_projects(
+        self, projects: Iterable[ProjectIndexingInfo], at_serial: int, searcher: Any
+    ) -> None:
         log.info("Queuing projects for index update")
         queued_counter = itertools.count()
         queued = next(queued_counter)
         last_time = time.monotonic()
-        mirror_projects = {}
+        mirror_projects: dict[str, list[ProjectIndexingInfo]] = {}
         processed = 0
         for processed, project in enumerate(projects, start=1):
             if time.monotonic() - last_time > 5:
@@ -337,7 +364,7 @@ class IndexingSharedData(object):
     def is_in_future(self, ts: float) -> bool:
         return ts > time.monotonic()
 
-    def process_next_errored(self, handler):
+    def process_next_errored(self, handler: IndexerThreadHandler) -> None:
         try:
             # it seems like without the timeout this isn't triggered frequent
             # enough, the thread was waiting a long time even though there
@@ -365,7 +392,7 @@ class IndexingSharedData(object):
             self.error_queue.task_done()
             self.last_processed = time.time()
 
-    def process_next(self, handler):
+    def process_next(self, handler: IndexerThreadHandler) -> None:
         try:
             # it seems like without the timeout this isn't triggered frequent
             # enough, the thread was waiting a long time even though there
@@ -400,6 +427,8 @@ class IndexingSharedData(object):
 
 
 class IndexerThread(object):
+    thread: DevpiThread
+
     def __init__(self, xom, shared_data):
         self.xom = xom
         self.shared_data = shared_data
@@ -407,7 +436,13 @@ class IndexerThread(object):
     def wait(self, error_queue=False):
         self.shared_data.wait(error_queue=error_queue)
 
-    def handler(self, is_from_mirror, serial, indexname, names):
+    def handler(
+        self,
+        is_from_mirror: bool,  # noqa: ARG002, FBT001
+        serial: int,
+        indexname: str,
+        names: list[str] | tuple[str],
+    ) -> None:
         num_names = len(names)
         log.debug(
             "Got %s projects from %s at serial %s for indexing",
@@ -459,11 +494,11 @@ class IndexerThread(object):
                 log.debug("Committing no new documents to search index.")
             writer.commit()
 
-    def tick(self):
+    def tick(self) -> None:
         self.thread.exit_if_shutdown()
         self.shared_data.process_next(self.handler)
 
-    def thread_run(self):
+    def thread_run(self) -> None:
         thread_push_log("[IDX]")
         last_time = time.monotonic()
         event_serial = None

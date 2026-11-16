@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from bs4 import BeautifulSoup
 from collections.abc import MutableMapping
 from contextlib import contextmanager
@@ -7,6 +9,8 @@ from devpi_common.types import cached_property
 from devpi_common.validation import normalize_name
 from devpi_server.log import threadlog
 from pathlib import Path
+from typing import TYPE_CHECKING
+from typing import TypedDict
 import itertools
 import json
 import os.path
@@ -19,7 +23,21 @@ except ImportError:
     fcntl = None  # type: ignore[assignment]
 
 
-def get_unpack_path(stage, name, version):
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from collections.abc import KeysView
+    from devpi_server.config import Config
+    from devpi_server.filestore import BaseFileEntry
+    from devpi_web.compat import BaseIndex
+
+
+class DocsDict(TypedDict):
+    path: str
+    text: str
+    title: str
+
+
+def get_unpack_path(stage: BaseIndex, name: str, version: str) -> Path:
     path = stage.xom.config.args.documentation_path
     path = stage.keyfs.base_path if path is None else Path(path)
     return path.joinpath(
@@ -51,22 +69,30 @@ def locked_unpack_path(stage, name, version, *, remove_lock_file=False):
                 hash_path.unlink()
 
 
-def keep_docs_packed(config):
+def keep_docs_packed(config: Config) -> bool:
     return config.args.keep_docs_packed
 
 
-def docs_exist(stage, name, version, entry):
+def docs_exist(stage: BaseIndex, name: str, version: str, entry: BaseFileEntry) -> bool:
     return docs_file_exists(stage, name, version, entry, 'index.html')
 
 
-def docs_file_content(stage, name, version, entry, relpath):
+def docs_file_content(
+    stage: BaseIndex,
+    name: str,  # noqa: ARG001 - API
+    version: str,  # noqa: ARG001 - API
+    entry: BaseFileEntry,
+    relpath: str,
+) -> bytes | None:
     if not keep_docs_packed(stage.xom.config):
         return None
     with entry.file_open_read() as f, Archive(f) as archive:
         return archive.read(norm_doc_relpath(relpath))
 
 
-def docs_file_exists(stage, name, version, entry, relpath):
+def docs_file_exists(
+    stage: BaseIndex, name: str, version: str, entry: BaseFileEntry, relpath: str
+) -> bool:
     if keep_docs_packed(stage.xom.config):
         with entry.file_open_read() as f, Archive(f) as archive:
             try:
@@ -81,20 +107,24 @@ def docs_file_exists(stage, name, version, entry, relpath):
     return False
 
 
-def docs_file_path(stage, name, version, entry, relpath):
+def docs_file_path(
+    stage: BaseIndex, name: str, version: str, entry: BaseFileEntry, relpath: str
+) -> Path | None:
     if keep_docs_packed(stage.xom.config):
         return None
     return unpacked_docs_path(stage, name, version, entry, relpath)
 
 
-def norm_doc_relpath(relpath):
+def norm_doc_relpath(relpath: str) -> str:
     target_path = os.path.normpath(relpath)
     if os.path.isabs(target_path) or ".." in os.path.split(target_path):
         raise ValueError("Docs path out of bounds.")
     return target_path
 
 
-def unpack_docs(stage, name, version, entry):
+def unpack_docs(
+    stage: BaseIndex, name: str, version: str, entry: BaseFileEntry
+) -> Path:
     # unpack, maybe a bit uncarefully but in principle
     # we are not losing the original zip file anyway
     with locked_unpack_path(stage, name, version) as (hash_file, unpack_path):
@@ -118,7 +148,9 @@ def unpack_docs(stage, name, version, entry):
         return unpack_path
 
 
-def unpacked_docs_path(stage, name, version, entry, relpath):
+def unpacked_docs_path(
+    stage: BaseIndex, name: str, version: str, entry: BaseFileEntry, relpath: str
+) -> Path:
     doc_path = unpack_docs(stage, name, version, entry)
     target_path = doc_path.joinpath(relpath).resolve(strict=False)
     if not target_path.is_relative_to(doc_path):
@@ -127,39 +159,39 @@ def unpacked_docs_path(stage, name, version, entry, relpath):
 
 
 class PackedEntry:
-    def __init__(self, name, body):
+    def __init__(self, name: str, body: bytes) -> None:
         self.name = name
         self.body = body
 
-    def read_bytes(self):
+    def read_bytes(self) -> bytes:
         return self.body
 
-    def read_text(self):
+    def read_text(self) -> str:
         return self.body.decode()
 
 
 class Docs(MutableMapping):
-    def __init__(self, stage, name, version):
+    def __init__(self, stage: BaseIndex, name: str, version: str) -> None:
         self.stage = stage
         self.keep_docs_packed = keep_docs_packed(self.stage.xom.config)
         self.name = name
         self.version = version
-        self.entry = None
+        self.entry: BaseFileEntry | None = None
         if version is not None:
             linkstore = stage.get_linkstore_perstage(name, version)
             links = linkstore.get_links(rel='doczip')
             if links:
                 self.entry = links[0].entry
 
-    def exists(self):
+    def exists(self) -> bool:
         return self.entry is not None and self.entry.file_exists()
 
     @cached_property
-    def _entries(self):
+    def _entries(self) -> dict[str, PackedEntry] | dict[str, Path]:
         if not self.exists():
             # this happens on import, when the metadata is registered, but the docs
             # aren't uploaded yet
-            threadlog.warn("Tried to access %s, but it doesn't exist.", self.unpack_path)
+            threadlog.warn("Tried to access %s, but it doesn't exist.", self.entry)
             return {}
         return (
             self._packed_entries()
@@ -167,9 +199,11 @@ class Docs(MutableMapping):
             else self._unpacked_entries()
         )
 
-    def _packed_entries(self):
+    def _packed_entries(self) -> dict[str, PackedEntry]:
         html = set()
         fjson = set()
+        if self.entry is None:
+            raise RuntimeError
         with self.entry.file_open_read() as f, Archive(f) as archive:
             for item in archive.namelist():
                 if item.endswith(".fjson"):
@@ -186,7 +220,9 @@ class Docs(MutableMapping):
                 s = slice(None, -5)
             return {k[s]: PackedEntry(k, archive.read(k)) for k in src}
 
-    def _unpacked_entries(self):
+    def _unpacked_entries(self) -> dict[str, Path]:
+        if self.entry is None:
+            raise RuntimeError
         unpack_path = unpack_docs(self.stage, self.name, self.version, self.entry)
         if not unpack_path.is_dir():
             return {}
@@ -212,39 +248,40 @@ class Docs(MutableMapping):
             s = slice(None, -5)
         return {str(x.relative_to(unpack_path))[s]: x for x in src}
 
-    def keys(self):
+    def keys(self) -> KeysView[str]:
         return self._entries.keys()
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.keys())
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return iter(self.keys())
 
-    def __delitem__(self, name):
+    def __delitem__(self, name: str) -> None:
         raise NotImplementedError
 
-    def __setitem__(self, name, value):
+    def __setitem__(self, name: str, value: Path | PackedEntry) -> None:
         raise NotImplementedError
 
-    def __getitem__(self, name):
+    def __getitem__(self, name: str) -> DocsDict | None:
         entry = self._entries[name]
         if entry.name.endswith(".fjson"):
             info = json.loads(entry.read_text())
-            return dict(
-                title=BeautifulSoup(info.get('title', ''), "html.parser").text,
-                text=BeautifulSoup(info.get('body', ''), "html.parser").text,
-                path=info.get('current_page_name', name))
+            return DocsDict(
+                title=BeautifulSoup(info.get("title", ""), "html.parser").text,
+                text=BeautifulSoup(info.get("body", ""), "html.parser").text,
+                path=info.get("current_page_name", name),
+            )
         soup = BeautifulSoup(entry.read_bytes(), "html.parser")
         body = soup.find("body")
         if body is None:
             return None
-        title = soup.find("title")
-        title = "" if title is None else title.text
-        return dict(title=title, text=body.text, path=name)
+        _title = soup.find("title")
+        title = "" if _title is None else _title.text
+        return DocsDict(title=title, text=body.text, path=name)
 
 
-def remove_docs(stage, project, version):
+def remove_docs(stage: BaseIndex | None, project: str, version: str) -> None:
     if stage is None:
         # the stage was removed
         return
