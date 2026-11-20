@@ -745,6 +745,7 @@ class Index:
             keywords="The keywords of a package.",
             name="The package name. For example: <code>name:devpi-client</code>",
             path="The path of the package in the form '/{user}/{index}/{name}'.  For example: <code>path:/root/pypi/devpi-server</code>",
+            serial=None,
             text=None,
             type="""
                 The type of text.
@@ -756,7 +757,8 @@ class Index:
                 <code>description</code>, <code>keywords</code>,
                 <code>summary</code>. For example: <code>type:page</code>
                 """,
-            user="The user name.")
+            user="The user name.",
+        )
         schema = self.project_schema
         fields = []
         for name in schema.names():
