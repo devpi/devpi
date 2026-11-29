@@ -92,7 +92,7 @@ def get_pyversion_filetype(basename):
         # of "pyversion" anyway?!
         pyversion = "2.7"
     elif "." not in pyversion:
-        if tag in ("cp", "pp") and pyversion.startswith("3"):
+        if tag in ("cp", "pp", "py") and pyversion.startswith("3") and len(pyversion) > 1:
             pyversion = ".".join((pyversion[0], pyversion[1:]))
         else:
             pyversion = ".".join(pyversion)
