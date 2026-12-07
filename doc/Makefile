@@ -219,7 +219,7 @@ regen.sample_undo:
 	-git checkout userman/pysober
 
 regen.server-fresh: regen.server-clean
-	rm -rf $(TESTHOME)
+	-rm -rf $(TESTHOME)
 	devpi-init --serverdir=$(TESTHOME)/.devpi/server
 	devpi-gen-config --serverdir=$(TESTHOME)/.devpi/server --argon2-memory-cost 8 --argon2-parallelism 1 --argon2-time-cost 1
 	supervisord -c gen-config/supervisord.conf
@@ -227,11 +227,11 @@ regen.server-fresh: regen.server-clean
 
 regen.server-stop:
 	@echo stopping supervisord
-	-supervisorctl -c gen-config/supervisord.conf shutdown
+	-supervisorctl shutdown
 
 regen.server-clean: regen.sample_undo
 	@echo stopping supervisord
-	-supervisorctl -c gen-config/supervisord.conf shutdown
+	-supervisorctl shutdown
 	@echo deleting $(TESTHOME) state
 	-rm -rf $(TESTHOME)
 	@echo deleting pysober/dist
@@ -242,7 +242,7 @@ regen.uman-all : regen.server-fresh $(USER_MAN_CHAPTERS)
 	git checkout userman/pysober
 	rm -rf userman/pysober/dist
 	@echo stopping supervisord
-	-supervisorctl -c gen-config/supervisord.conf shutdown
+	-supervisorctl shutdown
 
 regen.uman: $(chapter)
 
