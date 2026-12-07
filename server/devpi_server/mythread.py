@@ -113,6 +113,8 @@ class ThreadPool:
         self._objects.append(func)
         try:
             self.start()
+            # let threads start up
+            time.sleep(0.1)
             while 1:
                 try:
                     if self._a_thread_ended.wait(timeout=1):
