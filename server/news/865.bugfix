@@ -1,0 +1,1 @@
+Fix #865: use credentials from ``~/.netrc`` for mirror indexes when ``mirror_url`` has none.
