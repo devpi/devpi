@@ -41,7 +41,7 @@ class TerminalWriter:
         self.fd = fd
         self.hasmarkup = should_do_markup(fd)
 
-    def markup(self, text, **kwargs):
+    def markup(self, text: str, **kwargs: bool) -> str:
         esc = []
         for name in kwargs:  # noqa: PLC0206
             if name not in _esctable:
