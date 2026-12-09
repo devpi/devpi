@@ -1,0 +1,1 @@
+Correctly parse pure-Python wheel tags such as py310 as Python 3.10.
