@@ -34,7 +34,15 @@ import locale
 
 
 if TYPE_CHECKING:
+    from .commands import SubCommand
+    from argparse import Namespace
+    from collections.abc import Sequence
+    from devpi.use import Current
+    from typing import Any
+    from typing import Callable
     from typing import NoReturn
+    from typing import Optional
+    from typing import Union
 
 
 subcommand = lazydecorator()
@@ -48,7 +56,7 @@ devpi-server managed index.  For more information see http://doc.devpi.net
 hookimpl = HookimplMarker("devpiclient")
 
 
-def main(argv=None):
+def main(argv: Sequence[Any] | None = None) -> int | None:
     if argv is None:
         argv = list(sys.argv)
     hub, method = initmain(argv)
@@ -56,7 +64,7 @@ def main(argv=None):
         return method(hub, hub.args)
 
 
-def initmain(argv, file=None):
+def initmain(argv: Sequence[Any], file: Any = None) -> tuple[Hub, SubCommand]:
     pm = get_pluginmanager()
     args = parse_args(argv, pm)
     mod = args.mainloc
@@ -67,7 +75,9 @@ def initmain(argv, file=None):
     return Hub(args, file=file, pm=pm), getattr(mod, func)
 
 
-def get_pluginmanager(load_entry_points=True):
+def get_pluginmanager(
+    load_entry_points: bool = True,  # noqa: FBT001, FBT002
+) -> PluginManager:
     pm = PluginManager("devpiclient")
     pm.add_hookspecs(hookspecs)
     if load_entry_points:
@@ -80,12 +90,14 @@ notset = object()
 
 
 class Hub:
-    def __init__(self, args, file=None, pm=None):
+    def __init__(
+        self, args: Namespace, file: Any = None, pm: PluginManager | None = None
+    ) -> None:
         self._tw = TerminalWriter(file)
         self.args = args
         self.cwd = Path()
         self.quiet = False
-        self._last_http_stati = []
+        self._last_http_stati: list[int] = []
         self.http = new_requests_session(agent=("client", client_version))
         if pm is None:
             self.pm = get_pluginmanager()
@@ -96,7 +108,7 @@ class Hub:
     def hook(self):
         return self.pm.hook
 
-    def close(self):
+    def close(self) -> None:
         self.http.close()
 
     @property
@@ -127,7 +139,7 @@ class Hub:
             return local_path
         return self.clientdir / "current.json"
 
-    def require_valid_current_with_index(self):
+    def require_valid_current_with_index(self) -> Current:
         current = self.current
         if not current.index:
             self.fatal("not connected to an index, see 'devpi use'")
@@ -135,10 +147,21 @@ class Hub:
 
     # remote http hooks
 
-    def http_api(self, method, url, kvdict=None, quiet=False,
-                 auth=notset, basic_auth=notset, cert=notset,
-                 check_version=True, fatal=True, type=None,
-                 verify=None, headers=None):
+    def http_api(  # noqa: PLR0912
+        self,
+        method: str,
+        url: Union[URL, str],
+        kvdict: Optional[Union[dict, list]] = None,
+        quiet: bool = False,  # noqa: FBT001, FBT002
+        auth: object = notset,
+        basic_auth: object = notset,
+        cert: object = notset,  # noqa: FBT002
+        check_version: bool = True,  # noqa: FBT001, FBT002
+        fatal: bool = True,  # noqa: FBT001, FBT002
+        type: Optional[str] = None,  # noqa: A002
+        verify: Any = None,
+        headers: Optional[dict] = None,
+    ) -> HTTPReply:
         """ send a json request and return a HTTPReply object which
         adds some extra methods to the requests's Reply object.
 
@@ -203,6 +226,7 @@ class Hub:
                         url, reply.type, type))
             return reply
         # feedback reply info to user, possibly bailing out
+        out: Callable[..., Optional[NoReturn]]
         if r.status_code >= 400:
             if fatal:
                 out = self.fatal
@@ -223,7 +247,7 @@ class Hub:
         out("%s%s %s%s" %(info, r.status_code, r.reason, message))
         return reply
 
-    def requires_login(self):
+    def requires_login(self) -> None:
         if not self.current.get_auth_user():
             self.fatal("you need to be logged in (use 'devpi login USER')")
 
@@ -468,7 +492,10 @@ class Hub:
             return e.returncode
         return 0
 
-    def line(self, *msgs, **kwargs):
+    def markup(self, text: str, **kwargs: bool) -> str:
+        return self._tw.markup(text, **kwargs)
+
+    def line(self, *msgs: Any, **kwargs: bool) -> None:
         msg = " ".join(map(str, msgs))
         self._tw.line(msg, **kwargs)
 
@@ -533,35 +560,35 @@ class Hub:
         return password
 
     # semantic logging
-    def debug(self, *msg):
+    def debug(self, *msg: Any) -> None:
         if self.args.debug and not self.quiet:
             self.line("[debug]", *msg)
 
-    def error(self, *msg):
+    def error(self, *msg: Any) -> None:
         if not self.quiet:
             self.line(*msg, red=True)
 
-    def fatal_code(self, msg, code=1):
+    def fatal_code(self, msg: str, code: int = 1) -> NoReturn:
         self._tw.line(msg, red=True)
         raise SystemExit(code)
 
-    def fatal(self, *msg: object) -> NoReturn:
+    def fatal(self, *msg: Any) -> NoReturn:
         self._tw.line(" ".join(map(str, msg)), red=True)
         raise SystemExit(1)
 
-    def info(self, *msg):
+    def info(self, *msg: Any) -> None:
         if not self.quiet:
             self.line(*msg, bold=True)
 
-    def warn(self, *msg):
+    def warn(self, *msg: Any) -> None:
         if not self.quiet:
             self.line(*msg, yellow=True, bold=True)
 
-    def warning(self, *msg):
+    def warning(self, *msg: Any) -> None:
         if not self.quiet:
             self.line(*msg, yellow=True, bold=True)
 
-    def out_json(self, data):
+    def out_json(self, data: Any) -> None:
         self._tw.line(json.dumps(data, sort_keys=True, indent=4))
 
 
@@ -609,7 +636,7 @@ class HTTPReply(object):
     def result(self):
         return self._json.get("result")
 
-    def json_get(self, jsonkey, default=None):
+    def json_get(self, jsonkey: str, default: Optional[Any] = None) -> Any:
         if not self.content or not self.is_json():
             return default
         try:

@@ -1,4 +1,16 @@
+from __future__ import annotations
+
 from pluggy import HookspecMarker
+from typing import TYPE_CHECKING
+
+
+if TYPE_CHECKING:
+    from argparse import ArgumentParser
+    from typing import Callable
+    from typing import List
+    from typing import Tuple
+
+    SubCommandsList = List[Tuple[Callable[[ArgumentParser], None], str, str]]
 
 
 hookspec = HookspecMarker("devpiclient")

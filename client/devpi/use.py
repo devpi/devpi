@@ -377,7 +377,7 @@ class Current:
             return shutil.which(name)
 
     @property
-    def root_url(self):
+    def root_url(self) -> URL:
         if self.login:
             return URL(self.login, ".")
         return URL()
