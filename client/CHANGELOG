@@ -2,6 +2,22 @@
 
 .. towncrier release notes start
 
+7.4.0 (2026-12-09)
+==================
+
+Features
+--------
+
+- Add ``yank`` and ``unyank`` commands for devpi-server 7.0.0.
+
+Bug Fixes
+---------
+
+- Clarify version requirement syntax in ``devpi remove`` help, including exact versions and shell quoting.
+
+- Fix #1092: support git submodules for devpi upload.
+
+
 7.3.0 (2026-04-30)
 ==================
 
