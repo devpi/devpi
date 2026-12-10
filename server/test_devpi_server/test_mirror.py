@@ -1226,6 +1226,28 @@ class TestMirrorStageprojects:
             and "modified index" not in x]
         assert [x for x in msgs if ("foo:***" in x) or ("***:***" in x)]
 
+    @pytest.mark.nomocking
+    @pytest.mark.notransaction
+    def test_auth_mirror_url_from_netrc(self, mapp, monkeypatch, simpypi, tmpdir):
+        import base64
+        url = URL(simpypi.simpleurl).asdir()
+        netrc = tmpdir.join(".netrc")
+        netrc.write(f"machine {url.hostname} login foo password bar\n")
+        netrc.chmod(0o600)
+        monkeypatch.setenv("HOME", tmpdir.strpath)
+        mapp.login('root')
+        mapp.modify_index(
+            "root/pypi",
+            indexconfig=dict(type='mirror', mirror_url=url.url))
+        simpypi.add_release("pkg", pkgver="pkg-1.0.zip")
+        with mapp.xom.keyfs.read_transaction():
+            pypistage = mapp.xom.model.getstage("root/pypi")
+            pypistage.get_simplelinks("pkg")
+        ((path, headers), *_) = simpypi.requests
+        (kind, data) = headers["Authorization"].split(None, 1)
+        assert kind.lower() == "basic"
+        assert base64.b64decode(data) == b"foo:bar"
+
     def test_auth_mirror_url_hidden_in_logs(self, caplog, pypistage):
         pypistage.ixconfig._data["mirror_url"] = "https://foo:bar@example.com/simple/"
         pypistage.get_releaselinks("pkg")

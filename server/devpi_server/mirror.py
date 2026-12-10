@@ -38,6 +38,7 @@ from typing import TypedDict
 from typing import cast
 import asyncio
 import json
+import netrc
 import re
 import threading
 import time
@@ -489,8 +490,16 @@ class MirrorStage(BaseStage):
         if auth_candidates:
             return auth_candidates[0]
         url = self.mirror_url
-        if url.username or url.password:
-            auth = f"{url.username or ''}:{url.password or ''}".encode()
+        (username, password) = (url.username, url.password)
+        if not (username or password):
+            try:
+                netrc_auth = netrc.netrc().authenticators(url.hostname)
+            except (OSError, netrc.NetrcParseError):
+                netrc_auth = None
+            if netrc_auth:
+                (username, _, password) = netrc_auth
+        if username or password:
+            auth = f"{username or ''}:{password or ''}".encode()
             return f"Basic {b64encode(auth).decode()}"
         return None
 
