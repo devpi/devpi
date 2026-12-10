@@ -188,7 +188,7 @@ which has the following definition on the server side::
 :note: While it is possible to create an infinity of indices for a user, 
        this number should to keep to a minimum. As explained in 
        :ref:`label_userman_concepts_chapter`, it is often preferable to modify 
-       the bases of an existing index to say work on a package from another user 
+       the bases of an existing index (e.g., to work on a package from another user) 
        rather than creating a new one. 
        
        A typical use would be to have a user **production** index ``prod``  
