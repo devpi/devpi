@@ -34,7 +34,7 @@ The `devpi`_ consists of two parts:
    - A ``devpi server`` responsible for providing a PyPI index cache and to manage sub-indices.
      The ``devpi server`` is compatible with most python installer tools. 
      
-   - The ``devpi client`` provides the user interface (command line) to interface with the ``devpi server``.
+   - The ``devpi client`` provides the user with a command-line interface to the ``devpi server``.
    
 The ``devpi server`` has a default, read-only, :term:`index` name **/root/pypi**. When a package is not 
 found in the index hierarchy, it will will query `pypi`_ in a attempt to locate it. If located, 
