@@ -127,9 +127,9 @@ Indexes
   *upload* [#f1]_ a package with the same version would result in an error. 
   See the :ref:`non_volatile_indexes` for rules specific to this index type. 
    
-- A user can have/create as many indices as he/she wants. 
+- A user can have/create as many indices as they want. 
 
-- A user can use the index from another user as the base for one of her/his index:
+- A user can use the index from another user as the base for their own:
 
    Suppose that Sophie has the same index hierarchy as Emilie (*/sophie/prod* -> */sophie/dev*) 
    but wants to experiment with a package Emilie is currently working on and stored in */emilie/dev*, 
