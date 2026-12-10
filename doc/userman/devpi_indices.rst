@@ -87,8 +87,8 @@ See :ref:`devpi_um_indices_list` for additional information on this command.
 Creating an Index
 -----------------
 
-As explained in the previous chapter, once a new user is logged in, 
-he or she doesn't have any index associated to his or her username::
+As explained in the previous chapter, when a new user is first logged in, 
+there isn't any index associated with their username::
 
    $ devpi use
    current devpi index: http://localhost:3141/root/pypi (logged in as emilie)
