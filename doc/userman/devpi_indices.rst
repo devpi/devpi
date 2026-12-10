@@ -42,7 +42,7 @@ client provides the :ref:`cmdref_use` sub-command to achieve this purpose::
    /tmp/docenv/uv.toml: no config file exists
    always-set-cfg: no
    
-where ``http://devpi.mydomain:3141`` is the **base url** to a given `devpi`_ 
+where ``http://localhost:3141/`` is the **base url** to a given `devpi`_ 
 server. To use an index, users must specify an API endpoint defined as:
 
    current API endpoints to the ones obtained from the given url. If already 
