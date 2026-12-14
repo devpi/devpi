@@ -9,6 +9,7 @@ import operator
 
 if TYPE_CHECKING:
     from typing import Any
+    from typing_extensions import Self
 
 
 # re-introduced for 2.0 series but not used anymore
@@ -174,3 +175,21 @@ def parse_hash_spec(fragment):
         if algo is not None:
             return algo, hash_value
     return None, None
+
+
+class InvalidVersionError(ValueError):
+    pass
+
+
+class VersionStr(str):
+    __slots__ = ()
+
+    def __new__(cls, version: Self | str) -> Self:
+        if version in {".", ".."}:
+            msg = f"{cls.__name__} must not contain '.' or '..'"
+            raise InvalidVersionError(msg)
+        return super().__new__(cls, version)
+
+    def __repr__(self) -> str:
+        orig = super().__repr__()
+        return f"<{self.__class__.__name__} {orig!r}>"

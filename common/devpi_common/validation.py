@@ -1,3 +1,5 @@
+from .types import InvalidVersionError
+from .types import VersionStr
 from .types import ensure_unicode
 import re
 
@@ -42,6 +44,10 @@ def validate_metadata(data):
         raise ValueError('Missing required field "name"')
     if not data.get('version', ''):
         raise ValueError('Missing required field "version"')
+    try:
+        VersionStr(data["version"])
+    except InvalidVersionError as e:
+        raise ValueError("Invalid version field") from e
     if data["version"] in {".", ".."}:
         raise ValueError("Invalid version field")
     if 'metadata_version' in data:

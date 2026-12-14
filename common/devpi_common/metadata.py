@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .types import CompareMixin
+from .types import VersionStr
 from .validation import normalize_name
 from packaging.requirements import Requirement as BaseRequirement
 from packaging_legacy.version import parse as parse_version
@@ -145,7 +146,7 @@ def splitext_archive(basename):
     return base, ext
 
 
-class Version(str):
+class Version(VersionStr):
     __slots__ = ('_cmpstr', '_cmpval')
     _cmpstr: str
     _cmpval: LegacyVersion | PackagingVersion
