@@ -42,6 +42,8 @@ def validate_metadata(data):
         raise ValueError('Missing required field "name"')
     if not data.get('version', ''):
         raise ValueError('Missing required field "version"')
+    if data["version"] in {".", ".."}:
+        raise ValueError("Invalid version field")
     if 'metadata_version' in data:
         del data['metadata_version']
 
