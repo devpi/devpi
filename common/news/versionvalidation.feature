@@ -1,1 +1,0 @@
-Reject versions "." and ".." as invalid in ``validate_metadata``.

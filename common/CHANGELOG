@@ -2,6 +2,17 @@
 
 .. towncrier release notes start
 
+4.2.0 (2026-12-14)
+==================
+
+Features
+--------
+
+- Add ``VersionStr`` class for common validation and typing.
+
+- Reject versions "." and ".." as invalid in ``validate_metadata``.
+
+
 4.1.3 (2026-12-09)
 ==================
 

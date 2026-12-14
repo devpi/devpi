@@ -1,1 +1,0 @@
-Add ``VersionStr`` class for common validation and typing.
