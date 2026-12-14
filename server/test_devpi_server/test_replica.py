@@ -1028,6 +1028,7 @@ class TestFileReplication:
         # and then we try to see if we can replicate the create and del changes
         caplog.clear()
         replay(xom, replica_xom)
+        replica_xom.replica_thread.wait(error_queue=True)
         (rec,) = caplog.getrecords("ignoring because of later deletion")
         assert rec.args == (entry.relpath,)
 
