@@ -11,7 +11,7 @@ dependencies = [
     "argon2-cffi",
     "attrs>=22.2.0",
     "defusedxml",
-    "devpi_common<5,>3.6.0",
+    "devpi_common<5,>=4.2.0",
     "httpx<1",
     "itsdangerous>=0.24",
     "lazy",

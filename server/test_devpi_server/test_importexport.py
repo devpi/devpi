@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from devpi_common.archive import Archive
 from devpi_common.archive import zip_dict
 from devpi_common.metadata import Version
+from devpi_common.types import VersionStr
 from devpi_common.types import parse_hash_spec
 from devpi_common.url import URL
 from devpi_server.config import hookimpl
@@ -831,7 +832,7 @@ class TestImportExport:
         # simulate a data structure where "version" is missing
         with mapp1.xom.keyfs.write_transaction():
             stage = mapp1.xom.model.getstage(api.stagename)
-            key_projversion = stage.key_projversion("hello", "1.0")
+            key_projversion = stage.key_projversion("hello", VersionStr("1.0"))
             with key_projversion.update() as verdata:
                 del verdata["version"]
         impexp.export()

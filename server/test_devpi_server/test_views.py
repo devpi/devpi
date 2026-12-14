@@ -2520,6 +2520,14 @@ def test_upload_docs(mapp, testapp, proj):
     assert 'index.html' in archive.namelist()
 
 
+@pytest.mark.parametrize("version", [".", ".."])
+def test_upload_docs_invalid_version(mapp, version):
+    mapp.create_and_use()
+    content = zip_dict({"index.html": "<html/>"})
+    with pytest.raises(ValueError, match="ersion"):
+        mapp.upload_doc("pkg1.zip", content, "pkg1", version, code=200)
+
+
 @proj
 def test_upload_docs_metadata(mapp, testapp, proj):
     api = mapp.create_and_use()

@@ -21,6 +21,7 @@ from contextlib import suppress
 from devpi_common.metadata import get_latest_version
 from devpi_common.metadata import parse_version
 from devpi_common.metadata import splitbasename
+from devpi_common.types import VersionStr
 from devpi_common.types import cached_property
 from devpi_common.types import ensure_unicode
 from devpi_common.types import parse_hash_spec
@@ -1457,8 +1458,10 @@ class PrivateStage(BaseStage):
         )
 
     def key_projversion(
-        self, project: NormalizedName | str, version: str
+        self, project: NormalizedName | str, version: VersionStr
     ) -> TypedKey[dict]:
+        if not isinstance(version, VersionStr):
+            raise TypeError("The 'version' argument needs to be a VersionStr.")
         return cast("PTypedKey[dict]", self.keyfs.PROJVERSION)(
             user=self.username,
             index=self.index,
@@ -1468,14 +1471,14 @@ class PrivateStage(BaseStage):
 
     def _set_versiondata(self, metadata):
         project = normalize_name(metadata["name"])
-        version = metadata["version"]
+        version = VersionStr(metadata["version"])
         key_projversion = self.key_projversion(project, version)
         with key_projversion.update() as versiondata:
             versiondata.update(metadata)
         threadlog.info("set_metadata %s-%s", project, version)
         versions = self.key_projversions(project).get_mutable()
         if version not in versions:
-            versions.add(version)
+            versions.add(str(version))
             self.key_projversions(project).set(versions)
         self.add_project_name(project)
 
@@ -1502,10 +1505,11 @@ class PrivateStage(BaseStage):
     def del_versiondata(
         self,
         project: NormalizedName | str,
-        version: str,
+        version: VersionStr | str,
         cleanup: bool = True,  # noqa: ARG002,FBT001,FBT002
     ) -> None:
         project = normalize_name(project)
+        version = VersionStr(version)
         if not self.has_project_perstage(project):
             raise self.NotFound("project %r not found on stage %r" %
                                 (project, self.name))
@@ -1571,16 +1575,15 @@ class PrivateStage(BaseStage):
         if versions is None:
             # was deleted
             return last_serial
-        version = get_latest_version(versions)
         version_info = tx.get_last_serial_and_value_at(
-            self.key_projversion(project, version),
+            self.key_projversion(project, VersionStr(get_latest_version(versions))),
             at_serial,
             raise_on_error=False,
         )
         if version_info is None:
             # never existed
             return -1
-        (version_serial, version) = version_info
+        (version_serial, _version) = version_info
         return max(last_serial, version_serial)
 
     def get_versiondata_perstage(self, project, version, readonly=None):
@@ -1594,6 +1597,7 @@ class PrivateStage(BaseStage):
                 stacklevel=2,
             )
         project = normalize_name(project)
+        version = VersionStr(version)
         result = self.key_projversion(project, version).get()
         if not readonly:
             return get_mutable_deepcopy(result)
@@ -1738,7 +1742,7 @@ class PrivateStage(BaseStage):
             assert isinstance(versions, SetViewReadonly)
             for version in versions:
                 (version_serial, _version_value) = tx.get_last_serial_and_value_at(
-                    self.key_projversion(project, version), at_serial
+                    self.key_projversion(project, VersionStr(version)), at_serial
                 )
                 last_serial = max(last_serial, version_serial)
                 if last_serial >= at_serial:
