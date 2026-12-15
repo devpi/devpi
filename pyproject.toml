@@ -1,6 +1,11 @@
 [dependency-groups]
 dev = [
     "PdbEditorSupport",
+    "devpi-client",
+    "devpi-common",
+    "devpi-postgresql",
+    "devpi-server",
+    "devpi-web",
     { include-group = "docs" },
     { include-group = "mypy" },
     { include-group = "pytest" },
@@ -17,7 +22,7 @@ docs = [
 ]
 lint = [
     "flake8",
-    "lint-roller>=0.2.0",
+    "lint-roller>=0.2.0; python_version >= '3.14'",
     "ruff>=0.17",
     "zizmor",
 ]
@@ -73,3 +78,12 @@ start-rev = "origin/main"
 
 [tool.ruff]
 extend = "ruff-strict.toml"
+
+
+[tool.uv.sources]
+devpi-client = { workspace = "client" }
+devpi-common = { workspace = "common" }
+devpi-debugging = { workspace = "debugging" }
+devpi-postgresql = { workspace = "postgresql" }
+devpi-server = { workspace = "server" }
+devpi-web = { workspace = "web" }
