@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from devpi_server.config import hookimpl
+from devpi_server.permission import Permission
 import pytest
 
 
@@ -70,7 +71,7 @@ def with_user(request, user):
 class TestStage:
     # test both pypi_submit and upload for BBB
     @pytest.mark.usefixtures("plugin")
-    @pytest.mark.parametrize("permission", ('pypi_submit', 'upload'))
+    @pytest.mark.parametrize("permission", [Permission.PyPISubmit, Permission.Upload])
     def test_set_and_get_acl_upload(self, model, stage, permission, permissionrequest):
         indexconfig = stage.ixconfig
         # check that "hello" was included in acl_upload by default
@@ -118,37 +119,46 @@ class TestStage:
 
         # anonymous may upload tests
         assert with_user(permissionrequest, None).has_permission(
-            'toxresult_upload', stage)
+            Permission.ToxresultUpload, stage
+        )
 
         stage.modify(acl_toxresult_upload=['hello'])
         # hello may upload
-        assert with_user(permissionrequest, 'hello').has_permission(
-            'toxresult_upload', stage)
+        assert with_user(permissionrequest, "hello").has_permission(
+            Permission.ToxresultUpload, stage
+        )
         # but anonymous may not
         assert not with_user(permissionrequest, None).has_permission(
-            'toxresult_upload', stage)
+            Permission.ToxresultUpload, stage
+        )
         # neither may external
-        assert not with_user(permissionrequest, 'external').has_permission(
-            'toxresult_upload', stage)
+        assert not with_user(permissionrequest, "external").has_permission(
+            Permission.ToxresultUpload, stage
+        )
 
         # and we remove 'hello' from acl_upload ...
         stage.modify(acl_toxresult_upload=[])
         # ... now he may not upload either
-        assert not with_user(permissionrequest, 'hello').has_permission(
-            'toxresult_upload', stage)
+        assert not with_user(permissionrequest, "hello").has_permission(
+            Permission.ToxresultUpload, stage
+        )
 
         # and we set the group :developer for acl_upload ...
         stage.modify(acl_toxresult_upload=[':developer'])
         # no one ...
-        assert not with_user(permissionrequest, 'hello').has_permission(
-            'toxresult_upload', stage)
-        assert not with_user(permissionrequest, 'root').has_permission(
-            'toxresult_upload', stage)
+        assert not with_user(permissionrequest, "hello").has_permission(
+            Permission.ToxresultUpload, stage
+        )
+        assert not with_user(permissionrequest, "root").has_permission(
+            Permission.ToxresultUpload, stage
+        )
         assert not with_user(permissionrequest, None).has_permission(
-            'toxresult_upload', stage)
+            Permission.ToxresultUpload, stage
+        )
         # except external can upload
-        assert with_user(permissionrequest, 'external').has_permission(
-            'toxresult_upload', stage)
+        assert with_user(permissionrequest, "external").has_permission(
+            Permission.ToxresultUpload, stage
+        )
 
 
 class TestAuthDenialPlugin:
@@ -173,10 +183,10 @@ class TestAuthDenialPlugin:
         request.registry['xom'] = xom
         context = RootFactory(request)
         plugin.results = [None]
-        assert request.has_permission('user_create', context)
+        assert request.has_permission(Permission.UserCreate, context)
         context = RootFactory(request)
-        plugin.results = [[('root', 'user_create')]]
-        assert not request.has_permission('user_create', context)
+        plugin.results = [[("root", Permission.UserCreate)]]
+        assert not request.has_permission(Permission.UserCreate, context)
 
     @pytest.mark.notransaction
     def test_deny_login(self, plugin, mapp):
@@ -184,7 +194,7 @@ class TestAuthDenialPlugin:
         mapp.login("root", "")
         assert plugin.results == []
         mapp.logout()
-        plugin.results = [[('root', 'user_login')]]
+        plugin.results = [[("root", Permission.UserLogin)]]
         mapp.login("root", "", code=401)
         assert plugin.results == []
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 from devpi_server.config import hookimpl
 from devpi_server.filestore import get_hashes
 from devpi_server.model import InvalidIndexconfig
+from devpi_server.permission import Permission
 import pytest
 
 
@@ -362,7 +363,7 @@ def test_sro_skip_plugin(makemapp, maketestapp, makexom, pypistage):
         def devpiserver_sro_skip(self, stage, base_stage):
             result = None
             request = get_current_request()
-            if not request.has_permission("pkg_read", base_stage):
+            if not request.has_permission(Permission.PkgRead, base_stage):
                 result = True
             self.calls.append((request.url, stage.name, base_stage.name, result))
             return result

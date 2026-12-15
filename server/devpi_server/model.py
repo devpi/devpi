@@ -13,6 +13,7 @@ from .markers import NotSet
 from .markers import notset
 from .markers import unknown
 from .normalized import normalize_name
+from .permission import Permission
 from .readonly import DictViewReadonly
 from .readonly import SetViewReadonly
 from .readonly import get_mutable_deepcopy
@@ -1266,20 +1267,21 @@ class BaseStage:
 
     def __acl__(self):
         permissions = (
-            'pkg_read',
-            'toxresult_upload',
-            'upload',
-            'index_delete',
-            'index_modify',
-            'del_entry',
-            'del_project',
-            'del_verdata')
+            Permission.PkgRead,
+            Permission.ToxresultUpload,
+            Permission.Upload,
+            Permission.IndexDelete,
+            Permission.IndexModify,
+            Permission.DelEntry,
+            Permission.DelProject,
+            Permission.DelVerdata,
+        )
         restrict_modify = self.xom.config.restrict_modify
         acl = []
         for permission in permissions:
             method_name = 'get_principals_for_%s' % permission
             method = getattr(self.customizer, method_name, None)
-            if not callable(method) and permission == 'upload':
+            if not callable(method) and permission == Permission.Upload:
                 method = getattr(
                     self.customizer, 'get_principals_for_pypi_submit', None)
                 if callable(method):
@@ -1295,9 +1297,9 @@ class BaseStage:
                 raise AttributeError(msg)  # noqa: TRY004
             for principal in get_principals(method(restrict_modify=restrict_modify)):
                 acl.append((Allow, principal, permission))
-                if permission == 'upload':
+                if permission == Permission.Upload:
                     # add pypi_submit alias for BBB
-                    acl.append((Allow, principal, 'pypi_submit'))
+                    acl.append((Allow, principal, Permission.PyPISubmit))
         return acl
 
     InvalidIndex = InvalidIndex

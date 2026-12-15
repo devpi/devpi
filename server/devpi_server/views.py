@@ -22,6 +22,7 @@ from .model import InvalidUserconfig
 from .model import ReadonlyIndex
 from .model import RemoveValue
 from .normalized import normalize_name
+from .permission import Permission
 from .proxy import clean_request_headers
 from .proxy import clean_response_headers
 from .readonly import get_mutable_deepcopy
@@ -78,6 +79,7 @@ if TYPE_CHECKING:
     from .model import ELink
     from .model import PrivateStage
     from collections.abc import Iterator
+    from typing import Literal
     from typing import NoReturn
 
 
@@ -485,17 +487,18 @@ def devpiserver_authcheck_always_ok(request):
 
 
 @hookimpl
-def devpiserver_authcheck_forbidden(request):
+def devpiserver_authcheck_forbidden(request: Request) -> Literal[True] | None:
     route = request.matched_route
     if not route:
-        return
+        return None
     route_names = (
         '/{user}/{index}/+e/{relpath:.*}',
         '/{user}/{index}/+f/{relpath:.*}')
     if route.name not in route_names:
-        return
-    if not request.has_permission('pkg_read'):
+        return None
+    if not request.has_permission(Permission.PkgRead):
         return True
+    return None
 
 
 TOXRESULT_UPLOAD_FORBIDDEN = (
@@ -649,7 +652,7 @@ class PyPIView:
         route_name="/{user}/{index}/+f/{relpath:.*}",
         request_method="POST")
     def post_toxresult(self) -> None:
-        if not self.request.has_permission("toxresult_upload"):
+        if not self.request.has_permission(Permission.ToxresultUpload):
             default_tox_result_handling = ToxResultHandling().block(TOXRESULT_UPLOAD_FORBIDDEN)
             tox_result_handling = self.xom.config.hook.devpiserver_on_toxresult_upload_forbidden(
                 request=self.request, tox_result_handling=default_tox_result_handling)
@@ -964,7 +967,7 @@ class PyPIView:
             # we create a user object automatically. The user object may
             # not exist if the user was authenticated by a plugin.
             if self.request.authenticated_userid == username:
-                if not self.request.has_permission("user_create"):
+                if not self.request.has_permission(Permission.UserCreate):
                     apireturn(403, "no permission to create user %s" % (
                         self.context.username))
                 user = self.model.create_user(username, password=None)
@@ -973,7 +976,7 @@ class PyPIView:
         stage = self.context.user.getstage(self.context.index)
         if stage is not None:
             apireturn(409, "index %r exists" % stage.name)
-        if not self.request.has_permission("index_create"):
+        if not self.request.has_permission(Permission.IndexCreate):
             apireturn(403, "no permission to create index %s/%s" % (
                 self.context.username, self.context.index))
         json = getjson(self.request)
@@ -1000,11 +1003,15 @@ class PyPIView:
         apireturn(200, type="indexconfig", result=ixconfig)
 
     @view_config(
-        route_name="/{user}/{index}", request_method="PATCH",
-        permission="index_modify")
+        route_name="/{user}/{index}",
+        request_method="PATCH",
+        permission=Permission.IndexModify,
+    )
     @view_config(
-        route_name="/{user}/{index}/", request_method="PATCH",
-        permission="index_modify")
+        route_name="/{user}/{index}/",
+        request_method="PATCH",
+        permission=Permission.IndexModify,
+    )
     def index_modify(self) -> None:  # noqa: PLR0912
         stage = self.context.stage
         json = getjson(self.request)
@@ -1063,11 +1070,15 @@ class PyPIView:
         apireturn(200, type="indexconfig", result=ixconfig)
 
     @view_config(
-        route_name="/{user}/{index}", request_method="DELETE",
-        permission="index_delete")
+        route_name="/{user}/{index}",
+        request_method="DELETE",
+        permission=Permission.IndexDelete,
+    )
     @view_config(
-        route_name="/{user}/{index}/", request_method="DELETE",
-        permission="index_delete")
+        route_name="/{user}/{index}/",
+        request_method="DELETE",
+        permission=Permission.IndexDelete,
+    )
     def index_delete(self) -> None:
         stage = self.context.stage
         if not stage.ixconfig["volatile"]:
@@ -1120,7 +1131,7 @@ class PyPIView:
             self.log.info("%s: no files for version %s %s", stage.name, name, version)
             return apiresult(404, f"no release/files found for {name} {version}")
 
-        if not request.has_permission("pkg_read"):
+        if not request.has_permission(Permission.PkgRead):
             abort(request, 403, "package read forbidden")
 
         targetindex = pushdata.pop("targetindex", None)
@@ -1141,7 +1152,7 @@ class PyPIView:
         target_stage = self.context.getstage(*parts)
         auth_user = request.authenticated_userid
         self.log.debug("targetindex %r, auth_user %r", targetindex, auth_user)
-        if not request.has_permission("upload", context=target_stage):
+        if not request.has_permission(Permission.Upload, context=target_stage):
             return apiresult(
                 401, f"user {auth_user!r} cannot upload to {targetindex!r}"
             )
@@ -1328,7 +1339,7 @@ class PyPIView:
         if not hasattr(stage, "store_releasefile"):
             abort_submit(request, 404, "cannot submit to mirror index")
         stage = cast("PrivateStage", stage)
-        if not request.has_permission("upload"):
+        if not request.has_permission(Permission.Upload):
             # if there is no authenticated user, then issue a basic auth challenge
             if not request.authenticated_userid:
                 response = HTTPUnauthorized()
@@ -1500,8 +1511,10 @@ class PyPIView:
         apireturn(200, type="projectconfig", result=view_metadata)
 
     @view_config(
-        route_name="/{user}/{index}/{project}", request_method="DELETE",
-        permission="del_project")
+        route_name="/{user}/{index}/{project}",
+        request_method="DELETE",
+        permission=Permission.DelProject,
+    )
     def del_project(self) -> None:
         stage = self.context.stage
         project = self.context.project
@@ -1544,9 +1557,11 @@ class PyPIView:
                 for x in shadowing]
         return view_verdata
 
-    @view_config(route_name="/{user}/{index}/{project}/{version}",
-                 permission="del_verdata",
-                 request_method="DELETE")
+    @view_config(
+        route_name="/{user}/{index}/{project}/{version}",
+        permission=Permission.DelVerdata,
+        request_method="DELETE",
+    )
     def del_versiondata(self) -> None:
         stage = self.context.stage
         name, version = self.context.project, self.context.version
@@ -1577,7 +1592,7 @@ class PyPIView:
         # getting the stage from context will cause 404 if stage is deleted
         stage = self.context.stage
 
-        if not request.has_permission("pkg_read"):
+        if not request.has_permission(Permission.PkgRead):
             return apireturn(403, "package read forbidden")
 
         url = URL(entry.url)
@@ -1707,12 +1722,16 @@ class PyPIView:
             abort(self.request, 404, "no such file")
         return self._pkgserv(entry, is_metadata=is_metadata)
 
-    @view_config(route_name="/{user}/{index}/+e/{relpath:.*}",
-                 permission="del_entry",
-                 request_method="DELETE")
-    @view_config(route_name="/{user}/{index}/+f/{relpath:.*}",
-                 permission="del_entry",
-                 request_method="DELETE")
+    @view_config(
+        route_name="/{user}/{index}/+e/{relpath:.*}",
+        permission=Permission.DelEntry,
+        request_method="DELETE",
+    )
+    @view_config(
+        route_name="/{user}/{index}/+f/{relpath:.*}",
+        permission=Permission.DelEntry,
+        request_method="DELETE",
+    )
     def del_pkg(self) -> None:
         stage = self.context.stage
         force = 'force' in self.request.params
@@ -1767,7 +1786,7 @@ class PyPIView:
             if user != request.authenticated_userid:
                 apireturn(401, "user %r could not be authenticated" % user)
             # it is possible that a plugin removes the permission to login
-            if not request.has_permission('user_login'):
+            if not request.has_permission(Permission.UserLogin):
                 apireturn(
                     401,
                     "user %r has no permission to login with the "
@@ -1783,11 +1802,11 @@ class PyPIView:
         kvdict = getjson(request)
         user = self.context.user
         if len(keys := kvdict.keys()) == 1 and "password" in keys:
-            if not self.request.has_permission("user_modify_password"):
+            if not self.request.has_permission(Permission.UserModifyPassword):
                 return apiresult(
                     403, f"no permission to change password for user {user}"
                 )
-        elif not self.request.has_permission("user_modify"):
+        elif not self.request.has_permission(Permission.UserModify):
             return apiresult(403, f"no permission to modify user {user}")
         password = kvdict.get("password")
         try:
@@ -1806,11 +1825,11 @@ class PyPIView:
         return apiresult(200, "user updated")
 
     @view_config(
-        route_name="/{user}", request_method="PUT",
-        permission="user_create")
+        route_name="/{user}", request_method="PUT", permission=Permission.UserCreate
+    )
     @view_config(
-        route_name="/{user}/", request_method="PUT",
-        permission="user_create")
+        route_name="/{user}/", request_method="PUT", permission=Permission.UserCreate
+    )
     def user_create(self) -> None:
         username = self.context.username
         request = self.request
@@ -1829,11 +1848,11 @@ class PyPIView:
         apireturn(400, "password needs to be set")
 
     @view_config(
-        route_name="/{user}", request_method="DELETE",
-        permission="user_delete")
+        route_name="/{user}", request_method="DELETE", permission=Permission.UserDelete
+    )
     @view_config(
-        route_name="/{user}/", request_method="DELETE",
-        permission="user_delete")
+        route_name="/{user}/", request_method="DELETE", permission=Permission.UserDelete
+    )
     def user_delete(self) -> None:
         context = self.context
         if not context.user:

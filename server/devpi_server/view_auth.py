@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .normalized import normalize_name
+from .permission import Permission
 from devpi_common.types import cached_property
 from devpi_common.types import ensure_unicode
 from devpi_server.auth import Auth
@@ -71,47 +72,50 @@ class RootFactory:
     @cached_property
     def __acl__(self):
         acl = [
-            (Allow, Everyone, "user_login"),
-            (Allow, REPLICA_USER_NAME, "pkg_read"),
+            (Allow, Everyone, Permission.UserLogin),
+            (Allow, REPLICA_USER_NAME, Permission.PkgRead),
         ]
         if self.restrict_modify is None:
             acl.extend(
                 [
-                    (Allow, Everyone, "user_create"),
-                    (Allow, "root", "user_modify"),
-                    (Allow, "root", "user_modify_password"),
-                    (Allow, "root", "index_create"),
+                    (Allow, Everyone, Permission.UserCreate),
+                    (Allow, "root", Permission.UserModify),
+                    (Allow, "root", Permission.UserModifyPassword),
+                    (Allow, "root", Permission.IndexCreate),
                 ]
             )
             if self.username:
                 if self.username != 'root':
-                    acl.extend([
-                        (Allow, 'root', 'user_delete'),
-                        (Allow, self.username, 'user_delete')])
+                    acl.extend(
+                        [
+                            (Allow, "root", Permission.UserDelete),
+                            (Allow, self.username, Permission.UserDelete),
+                        ]
+                    )
                 acl.extend(
                     [
-                        (Allow, self.username, "user_modify"),
-                        (Allow, self.username, "user_modify_password"),
-                        (Allow, self.username, "index_create"),
+                        (Allow, self.username, Permission.UserModify),
+                        (Allow, self.username, Permission.UserModifyPassword),
+                        (Allow, self.username, Permission.IndexCreate),
                     ]
                 )
         else:
             if self.username:
                 acl.extend(
                     [
-                        (Allow, self.username, "user_modify_password"),
+                        (Allow, self.username, Permission.UserModifyPassword),
                     ]
                 )
             for principal in self.restrict_modify:
                 if self.username and self.username != principal:
                     # prevent --restrict-modify users from removing themselves
-                    acl.append((Allow, principal, 'user_delete'))
+                    acl.append((Allow, principal, Permission.UserDelete))
                 acl.extend(
                     [
-                        (Allow, principal, "user_create"),
-                        (Allow, principal, "user_modify"),
-                        (Allow, principal, "user_modify_password"),
-                        (Allow, principal, "index_create"),
+                        (Allow, principal, Permission.UserCreate),
+                        (Allow, principal, Permission.UserModify),
+                        (Allow, principal, Permission.UserModifyPassword),
+                        (Allow, principal, Permission.IndexCreate),
                     ]
                 )
         stage = self._stage
