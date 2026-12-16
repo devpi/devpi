@@ -1,0 +1,1 @@
+Require ``upload`` permission on source index when pushing to an external index.

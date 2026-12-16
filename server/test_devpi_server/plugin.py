@@ -1279,6 +1279,22 @@ class MyTestApp(TApp):
             assert r.status_code == code
         return r
 
+    def post_json(self, url, params=notset, **kwargs):
+        kwargs.setdefault("content_type", "application/json")
+        if params is not notset:
+            params = json.dumps(params, cls=self.JSONEncoder)
+        kwargs.update(
+            params=params,
+            upload_files=None,
+        )
+        code = kwargs.pop("code", None)
+        if code is not None and code >= 300:
+            kwargs.setdefault("expect_errors", True)
+        r = self._gen_request("POST", url, **kwargs)
+        if code is not None:
+            assert r.status_code == code
+        return r
+
     def push(self, url, params=None, **kw):
         kw.setdefault("expect_errors", True)
         return self._gen_request("POST", url, params=params, **kw)

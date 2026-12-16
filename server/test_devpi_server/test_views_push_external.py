@@ -38,9 +38,7 @@ def test_upload_and_push_external(mapp, testapp):
         register_project=True,
     )
     mapp.xom.http.mockresponse(url=posturl, method="POST", content=b"msg")
-    body = json.dumps(req).encode()
-    r = testapp.request(api.index, method="POST", body=body)
-    assert r.status_code == 200
+    r = testapp.post_json(api.index, req)
     (action_register, action_upload, action_docfile) = r.json["result"]
     assert action_register == [200, 'register', 'pkg1', '2.6']
     assert action_upload == [
@@ -54,9 +52,7 @@ def test_upload_and_push_external(mapp, testapp):
 
     # push with 410, which should be ignored by register, but fail upload
     mapp.xom.http.mockresponse(url=posturl, code=410, method="POST", text="msg")
-    r = testapp.request(api.index, method="POST", body=body,
-                        expect_errors=True)
-    assert r.status_code == 502
+    r = testapp.post_json(api.index, req, code=502)
     (action_register, action_upload, action_docfile) = r.json["result"]
     assert action_register == [410, 'register', 'pkg1', '2.6']
     assert action_upload == [
@@ -65,8 +61,7 @@ def test_upload_and_push_external(mapp, testapp):
 
     # push with internal server error, which should fail register
     mapp.xom.http.mockresponse(url=posturl, code=500, method="POST")
-    r = testapp.request(api.index, method="POST", body=body, expect_errors=True)
-    assert r.status_code == 502
+    r = testapp.post_json(api.index, req, code=502)
     result = r.json["result"]
     assert len(result) == 1
     assert result[0][0] == 500
@@ -91,9 +86,7 @@ def test_upload_and_push_external_no_docs(mapp, testapp):
         no_docs=True,
     )
     mapp.xom.http.mockresponse(url=posturl, code=200, method="POST", data="msg")
-    body = json.dumps(req).encode()
-    r = testapp.request(api.index, method="POST", body=body)
-    assert r.status_code == 200
+    r = testapp.post_json(api.index, req, code=200)
     (action_upload,) = r.json["result"]
     assert action_upload == [
         200, 'upload', f'user1/dev/+f/{hashdir}/pkg1-2.6.tgz', '']
@@ -115,9 +108,7 @@ def test_upload_and_push_external_only_docs(mapp, testapp):
         only_docs=True,
     )
     mapp.xom.http.mockresponse(url=posturl, code=200, method="POST", data="msg")
-    body = json.dumps(req).encode()
-    r = testapp.request(api.index, method="POST", body=body)
-    assert r.status_code == 200
+    r = testapp.post_json(api.index, req, code=200)
     (action_docfile,) = r.json["result"]
     assert action_docfile == [200, 'docfile', 'pkg1']
 
@@ -138,11 +129,9 @@ def test_upload_and_push_external_exception(mapp, testapp):
         password="password",
         register_project=True,
     )
-    body = json.dumps(req).encode()
     exc = httpx.HTTPError("")
     mapp.xom.http.add(posturl, exception=exc)
-    r = testapp.request(api.index, method="POST", body=body, expect_errors=True)
-    assert r.status_code == 502
+    r = testapp.post_json(api.index, req, code=502)
     assert r.json['type'] == 'actionlog'
     assert len(r.json['result']) == 1
     assert r.json['result'][0][0] == -1
@@ -159,9 +148,7 @@ def test_upload_and_push_external_exception(mapp, testapp):
     mapp.xom.http.add(posturl, exception=exc)
     req = dict(name="pkg1", version="2.6", posturl="http://whatever.com/",
                username="user", password="password", register_project=True)
-    body = json.dumps(req).encode()
-    r = testapp.request(api.index, method="POST", body=body, expect_errors=True)
-    assert r.status_code == 502
+    r = testapp.post_json(api.index, req, code=502)
     assert r.json['type'] == 'actionlog'
     assert len(r.json['result']) == 2
     assert r.json['result'][0][0] == 410
@@ -196,10 +183,7 @@ def test_upload_and_push_external_metadata12(mapp, testapp):
         register_project=True,
     )
     mapp.xom.http.mockresponse(url=posturl, method="POST", content=b"msg")
-    body = json.dumps(req).encode()
-    r = testapp.request(api.index, method="POST", body=body,
-                        expect_errors=True)
-    assert r.status_code == 200
+    testapp.post_json(api.index, req, code=200)
     assert len(mapp.xom.http.call_log) == 2
     assert all(x["url"] == posturl for x in mapp.xom.http.call_log)
     data_info = mapp.xom.http.call_log[-1]["kw"]["data"]
@@ -234,10 +218,7 @@ def test_upload_and_push_external_metadata21(mapp, testapp):
         register_project=True,
     )
     mapp.xom.http.mockresponse(url=posturl, method="POST", content=b"msg")
-    body = json.dumps(req).encode()
-    r = testapp.request(api.index, method="POST", body=body,
-                        expect_errors=True)
-    assert r.status_code == 200
+    testapp.post_json(api.index, req, code=200)
     assert len(mapp.xom.http.call_log) == 2
     assert all(x["url"] == posturl for x in mapp.xom.http.call_log)
     data_info = mapp.xom.http.call_log[-1]["kw"]["data"]
@@ -271,14 +252,43 @@ def test_upload_and_push_external_metadata24(mapp, testapp):
         register_project=True,
     )
     mapp.xom.http.mockresponse(url=posturl, method="POST", content=b"msg")
-    body = json.dumps(req).encode()
-    r = testapp.request(api.index, method="POST", body=body, expect_errors=True)
-    assert r.status_code == 200
+    testapp.post_json(api.index, req, code=200)
     assert len(mapp.xom.http.call_log) == 2
     assert all(x["url"] == posturl for x in mapp.xom.http.call_log)
     data_info = mapp.xom.http.call_log[-1]["kw"]["data"]
     assert data_info["metadata_version"] == "2.4"
     assert data_info["license_expression"] == "MIT"
+
+
+def test_upload_and_push_external_requires_upload_permission(mapp, testapp):
+    api = mapp.create_and_use()
+    mapp.upload_file_pypi("pkg1-2.6.tgz", b"123", "pkg1", "2.6")
+
+    r = testapp.xget(200, api.simpleindex + "pkg1/")
+    a = getfirstlink(r.text)
+    assert "pkg1-2.6.tgz" in a.get("href")
+
+    # get root index page
+    r = testapp.xget(200, api.index)
+
+    # push OK
+    posturl = "http://whatever.com/"
+    req = dict(
+        name="pkg1",
+        version="2.6",
+        posturl=posturl,
+        username="user",
+        password="password",
+        register_project=True,
+    )
+    mapp.xom.http.mockresponse(url=posturl, method="POST", content=b"msg")
+    testapp.post_json(api.index, req, code=200)
+    mapp.logout()
+    r = testapp.post_json(api.index, req, code=403)
+    assert (
+        r.json["message"]
+        == "upload permission on current index required to push to external index"
+    )
 
 
 def test_upload_and_push_warehouse(mapp, testapp):
@@ -319,10 +329,7 @@ def test_upload_and_push_warehouse(mapp, testapp):
         password="password",
         register_project=True,
     )
-    body = json.dumps(req).encode()
-    r = testapp.request(api.index, method="POST", body=body,
-                        expect_errors=True)
-    assert r.status_code == 200
+    r = testapp.post_json(api.index, req, code=200)
     assert len(mapp.xom.http.call_log) == 3
     assert all(x["url"] == posturl for x in mapp.xom.http.call_log)
     req = mapp.xom.http.call_log[1]

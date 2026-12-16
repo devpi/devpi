@@ -1169,6 +1169,12 @@ class PyPIView:
         return apiresult(200, result=results, type="actionlog")
 
     def _push_external(self, name, version, links, metadata, pushdata):
+        request = self.request
+        if not request.has_permission(Permission.Upload):
+            return apiresult(
+                403,
+                "upload permission on current index required to push to external index",
+            )
         results: list = []
         register_project = pushdata.pop("register_project", False)
         posturl = pushdata["posturl"]
