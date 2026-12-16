@@ -252,6 +252,9 @@ def _liveserver(request, clientdir, indexer_backend_option, server_executable):
     check_call(request, [init_executable, "--no-root-pypi", *args])
     args.extend(indexer_backend_option)
     out = check_output(request, [server_executable, "-h"])
+    if b"--acl-user-create" in out:
+        # set user create permission for test backward compatibility
+        args.extend(["--acl-user-create", ":ANONYMOUS:"])
     if b'--argon2' in out:
         # add --argon2 arguments if supported for faster test runs
         args.extend([
