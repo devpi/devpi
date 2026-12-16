@@ -218,8 +218,6 @@ The default settings of *root/pypi* look like this::
       http://localhost:3141/root/pypi:
         type=mirror
         volatile=False
-        custom_data=
-        mirror_cache_expiry=1800
         mirror_url=https://pypi.org/simple/
         mirror_web_url_fmt=https://pypi.org/project/{name}/
         title=PyPI

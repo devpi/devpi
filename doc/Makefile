@@ -20,15 +20,14 @@ ALLSPHINXOPTS   = -d $(BUILDDIR)/doctrees $(PAPEROPT_$(PAPER)) $(SPHINXOPTS) .
 I18NSPHINXOPTS  = $(PAPEROPT_$(PAPER)) $(SPHINXOPTS) .
 
 # This variable is not auto generated as the order is important.
-USER_MAN_CHAPTERS = devpi_commands\
-                    devpi_user\
-                    devpi_indices\
-                    devpi_packages\
-#                 userman/index.rst\
-#                 userman/devpi_misc.rst\
-#                 userman/devpi_concepts.rst\
-          
-                                 
+USER_MAN_CHAPTERS = \
+        devpi_commands\
+        devpi_user\
+        devpi_indices\
+        devpi_packages\
+        devpi_concepts\
+        devpi_misc\
+
 #export DEVPI_CLIENTDIR=$(CURDIR)/.tmp_devpi_user_man/client
 #export DEVPISERVER_SERVERDIR=$(CURDIR)/.tmp_devpi_user_man/server
 export PIP_PROGRESS_BAR=off
