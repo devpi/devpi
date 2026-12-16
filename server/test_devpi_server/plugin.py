@@ -376,6 +376,9 @@ def makexom(
             )
         ]
         config = parseoptions(pm, fullopts)
+        if config.args.acl_user_create is None:
+            # BBB for tests
+            config.args.acl_user_create = ":ANONYMOUS:"
         config.init_nodeinfo()
         for marker in ("storage_with_filesystem",):
             if request.node.get_closest_marker(marker):
@@ -1512,6 +1515,8 @@ def primary_host_port(primary_server_path, secretfile, storage_args):
         "--debug",
         "--role",
         "primary",
+        "--acl-user-create",
+        ":ANONYMOUS:",
         "--secretfile",
         secretfile,
         "--argon2-memory-cost",

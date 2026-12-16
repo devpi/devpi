@@ -442,6 +442,17 @@ def add_permission_options(
     pluginmanager: PluginManager,  # noqa: ARG001 - call convention
 ) -> None:
     parser.addoption(
+        "--acl-user-create",
+        action="store",
+        default=None,
+        help="specify who is allowed to register users. "
+        "Multiple users and groups are separated by commas. "
+        "Groups need to be prefixed with a colon like this: ':group'. "
+        "By default only 'root' can register new users. ",
+        metavar="SPEC",
+        type=str,
+    )
+    parser.addoption(
         "--restrict-modify", type=str, metavar="SPEC",
         action="store", default=None,
         help="specify which users/groups may create other users and their "
@@ -1070,6 +1081,15 @@ class Config:
     @property
     def skip_import_type(self):
         return getattr(self.args, 'skip_import_type', None)
+
+    @cached_property
+    def principals_user_create(self) -> frozenset[str]:
+        # avoid circular imports
+        from .model import ensure_acl_list
+        from .model import get_principals
+
+        users = self.args.acl_user_create or "root"
+        return frozenset(get_principals(ensure_acl_list(users)))
 
     @cached_property
     def restrict_modify(self):

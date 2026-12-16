@@ -34,6 +34,7 @@ class RootFactory:
                 raise TypeError("context must be a stage")
         self.context = context
         self.xom = request.registry['xom']
+        self.principals_user_create = self.xom.config.principals_user_create
         self.restrict_modify = self.xom.config.restrict_modify
         self.hook = self.xom.config.hook
 
@@ -78,7 +79,10 @@ class RootFactory:
         if self.restrict_modify is None:
             acl.extend(
                 [
-                    (Allow, Everyone, Permission.UserCreate),
+                    *(
+                        (Allow, p, Permission.UserCreate)
+                        for p in self.principals_user_create
+                    ),
                     (Allow, "root", Permission.UserModify),
                     (Allow, "root", Permission.UserModifyPassword),
                     (Allow, "root", Permission.IndexCreate),

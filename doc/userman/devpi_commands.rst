@@ -536,8 +536,8 @@ devpi command reference (server)
                         [--request-timeout NUM] [--offline-mode] [--serverdir DIR]
                         [--storage NAME] [--keyfs-cache-size NUM]
                         [--secretfile path] [--requests-only]
-                        [--restrict-modify SPEC] [--autocreate-users]
-                        [--theme THEME] [--debug-macros]
+                        [--acl-user-create SPEC] [--restrict-modify SPEC]
+                        [--autocreate-users] [--theme THEME] [--debug-macros]
                         [--documentation-path DOCUMENTATION_PATH]
                         [--keep-docs-packed] [--indexer-backend NAME]
 
@@ -557,7 +557,7 @@ devpi command reference (server)
                             replication protocol you have to explicitly set the
                             'primary' role. The 'master' role is the deprecated
                             variant of 'primary'. [auto]
-      --version             show devpi_version (6.21.0) [False]
+      --version             show devpi_version (6.22.0) [False]
       --passwd USER         (DEPRECATED, use devpi-passwd command) set password
                             for user USER (interactive) [None]
 
@@ -677,6 +677,11 @@ devpi command reference (server)
                             replication thread. [False]
 
     permission options:
+      --acl-user-create SPEC
+                            specify who is allowed to register users. Multiple
+                            users and groups are separated by commas. Groups need
+                            to be prefixed with a colon like this: ':group'. By
+                            default only 'root' can register new users. [None]
       --restrict-modify SPEC
                             specify which users/groups may create other users and
                             their indices. Multiple users and groups are separated

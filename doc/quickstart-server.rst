@@ -29,7 +29,7 @@ Install or upgrade ``devpi-server``::
 And let's check the version::
 
     $ devpi-server --version
-    6.21.0
+    6.22.0
 
 .. _genconfig:
 
@@ -95,7 +95,7 @@ share them with a
 
 Here is an example run::
 
-    $ devpi-gen-config --port 4040 --serverdir ~/mydevpiserver
+    $ devpi-gen-config --acl-user-create=":ANONYMOUS:" --port 4040 --serverdir ~/mydevpiserver
     It is highly recommended to use a configuration file for devpi-server, see --configfile option.
     wrote gen-config/crontab
     wrote gen-config/net.devpi.plist
@@ -199,7 +199,7 @@ and just drop the include config file into a directory like
 
     $ cat gen-config/supervisor-devpi.conf
     [program:devpi-server]
-    command=/home/devpi/devpi/bin/devpi-server --port 4040 --serverdir /tmp/home/mydevpiserver
+    command=/home/devpi/devpi/bin/devpi-server --acl-user-create=:ANONYMOUS: --port 4040 --serverdir /tmp/home/mydevpiserver
     priority = 999
     startsecs = 5
     redirect_stderr = True
@@ -247,6 +247,7 @@ agent has been generated for you::
     	<key>ProgramArguments</key>
     	<array>
     		<string>/home/devpi/devpi/bin/devpi-server</string>
+    		<string>--acl-user-create=:ANONYMOUS:</string>
     		<string>--port</string>
     		<string>4040</string>
     		<string>--serverdir</string>
@@ -308,7 +309,7 @@ First initialize it::
 Next we create configuration files for various process managers.
 Note that we set the port we want to use::
 
-    $ devpi-gen-config --port 4040
+    $ devpi-gen-config --acl-user-create=":ANONYMOUS:" --port 4040
     It is highly recommended to use a configuration file for devpi-server, see --configfile option.
     wrote gen-config/crontab
     wrote gen-config/net.devpi.plist

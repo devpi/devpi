@@ -17,7 +17,7 @@ Install the ``devpi-server`` package on our machine::
 Show version::
 
     $ devpi-server --version
-    6.21.0
+    6.22.0
 
 .. note::
 
@@ -52,7 +52,7 @@ start background devpi-server process
 To start ``devpi-server`` in the background we use supervisor as an example.
 First we create the config file for it::
 
-    $ devpi-gen-config
+    $ devpi-gen-config --acl-user-create=":ANONYMOUS:"
     It is highly recommended to use a configuration file for devpi-server, see --configfile option.
     wrote gen-config/crontab
     wrote gen-config/net.devpi.plist
