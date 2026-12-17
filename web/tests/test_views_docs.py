@@ -82,6 +82,7 @@ def test_docs_view(mapp, testapp):
     r = testapp.xget(200, r.location)
     iframe, = r.html.find_all('iframe')
     assert iframe.attrs['src'] == api.index + "/pkg1/2.6/+doc/index.html"
+    assert iframe.attrs["sandbox"] == ["allow-scripts"]
     r = testapp.xget(404, "/blubber/blubb/pkg1/2.6/+d/index.html")
     content, = r.html.select('#content')
     assert 'The stage blubber/blubb could not be found.' in compareable_text(content.text)

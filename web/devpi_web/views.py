@@ -249,18 +249,35 @@ def doc_show(context, request):
     return dict(
         title="%s-%s Documentation" % (name, version),
         base_url=request.route_url(
-            "docroot", user=stage.user.name, index=stage.index,
-            project=name, version=version, relpath=''),
+            "docroot",
+            user=stage.user.name,
+            index=stage.index,
+            project=name,
+            version=version,
+            relpath="",
+        ),
         baseview_url=request.route_url(
-            "docviewroot", user=stage.user.name, index=stage.index,
-            project=name, version=version, relpath=''),
+            "docviewroot",
+            user=stage.user.name,
+            index=stage.index,
+            project=name,
+            version=version,
+            relpath="",
+        ),
+        doc_iframe_sandbox="allow-scripts",
         url=request.route_url(
-            "docroot", user=stage.user.name, index=stage.index,
-            project=name, version=version,
-            relpath=doc_info['relpath'], _query=request.query_string),
-        version_mismatch=doc_info['version_mismatch'],
+            "docroot",
+            user=stage.user.name,
+            index=stage.index,
+            project=name,
+            version=version,
+            relpath=doc_info["relpath"],
+            _query=request.query_string,
+        ),
+        version_mismatch=doc_info["version_mismatch"],
         version_links=version_links,
-        doc_version=doc_info['doc_version'])
+        doc_version=doc_info["doc_version"],
+    )
 
 
 @notfound_view_config(renderer="templates/notfound.pt")

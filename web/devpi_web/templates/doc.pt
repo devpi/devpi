@@ -12,7 +12,12 @@
         <div class="iframe">
             <iframe
                 id="devpi-doc"
-                src="${url}" data-base_url="${base_url}" data-baseview_url="${baseview_url}">
+                tal:attributes="
+                    data-base_url base_url;
+                    data-baseview_url baseview_url;
+                    sandbox doc_iframe_sandbox;
+                    src url;
+                ">
             </iframe>
         </div>
         <script>
