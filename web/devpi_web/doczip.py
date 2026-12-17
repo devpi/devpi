@@ -39,11 +39,19 @@ class DocsDict(TypedDict):
 
 
 def get_unpack_path(stage: BaseIndex, name: str, version: str) -> Path:
-    path = stage.xom.config.args.documentation_path
-    path = stage.keyfs.base_path if path is None else Path(path)
-    return path.joinpath(
-        stage.user.name, stage.index, normalize_name(name), version, "+doc"
-    ).resolve(strict=False)
+    base_path = stage.xom.config.args.documentation_path
+    base_path = stage.keyfs.base_path if base_path is None else Path(base_path)
+    path = Path(stage.user.name, stage.index, normalize_name(name), version, "+doc")
+    if len(path.parts) != 5:
+        raise ValueError("doczip unpack path out of bound")
+    if {".", ".."}.intersection(path.parts):
+        raise ValueError("doczip unpack path out of bound")
+    unpack_path = base_path.joinpath(path).resolve(strict=False)
+    if not unpack_path.is_relative_to(base_path):
+        raise ValueError("doczip unpack path out of bound")
+    if len(unpack_path.relative_to(base_path).parts) != len(path.parts):
+        raise ValueError("doczip unpack path out of bound")
+    return unpack_path
 
 
 @contextmanager
