@@ -269,6 +269,13 @@ def devpiserver_add_parser_options(parser):
     )
     doczip = parser.addgroup("devpi-web doczip options")
     doczip.addoption(
+        "--doc-iframe-sandbox",
+        action="store",
+        default="allow-scripts",
+        help="value to use for 'sandbox' attribute of documentation 'iframe'. ",
+        metavar="SANDBOX",
+    )
+    doczip.addoption(
         "--documentation-path", action="store",
         help="path for unzipped documentation. "
              "By default the --serverdir is used.")

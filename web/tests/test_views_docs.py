@@ -98,6 +98,23 @@ def test_docs_view(mapp, testapp):
 
 
 @pytest.mark.with_notifier
+def test_docs_view_sandbox(mapp, monkeypatch, testapp):
+    api = mapp.create_and_use()
+    content = zip_dict({"index.html": "<html/>"})
+    mapp.set_versiondata({"name": "pkg1", "version": "2.6"})
+    mapp.upload_doc("pkg1.zip", content, "pkg1", "2.6", code=200, waithooks=True)
+    r = testapp.xget(200, api.index + "/pkg1/2.6/+d/index.html")
+    (iframe,) = r.html.find_all("iframe")
+    assert iframe.attrs["sandbox"] == ["allow-scripts"]
+    monkeypatch.setattr(
+        mapp.xom.config.args, "doc_iframe_sandbox", "allow-forms allow-scripts"
+    )
+    r = testapp.xget(200, api.index + "/pkg1/2.6/+d/index.html")
+    (iframe,) = r.html.find_all("iframe")
+    assert sorted(iframe.attrs["sandbox"]) == ["allow-forms", "allow-scripts"]
+
+
+@pytest.mark.with_notifier
 def test_docs_raw_projectname(mapp, testapp):
     api = mapp.create_and_use()
     content = zip_dict({"index.html": "<html><body>foo</body></html>"})

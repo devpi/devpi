@@ -226,6 +226,7 @@ def doc_show(context, request):
     """ Shows the documentation wrapped in an iframe """
     context = ContextWrapper(context)
     stage = context.stage
+    doc_iframe_sandbox = stage.xom.config.args.doc_iframe_sandbox
     name, version = context.project, context.version
     doc_info = get_doc_info(context, request)
     version_links = []
@@ -264,7 +265,7 @@ def doc_show(context, request):
             version=version,
             relpath="",
         ),
-        doc_iframe_sandbox="allow-scripts",
+        doc_iframe_sandbox=doc_iframe_sandbox,
         url=request.route_url(
             "docroot",
             user=stage.user.name,

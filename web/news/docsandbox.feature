@@ -1,0 +1,1 @@
+Added ``--doc-iframe-sandbox`` option with default ``allow-scripts`` to configure the ``sandbox`` attribute of the documentation iframe.

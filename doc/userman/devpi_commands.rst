@@ -538,6 +538,7 @@ devpi command reference (server)
                         [--secretfile path] [--requests-only]
                         [--acl-user-create SPEC] [--restrict-modify SPEC]
                         [--autocreate-users] [--theme THEME] [--debug-macros]
+                        [--doc-iframe-sandbox SANDBOX]
                         [--documentation-path DOCUMENTATION_PATH]
                         [--keep-docs-packed] [--indexer-backend NAME]
 
@@ -707,6 +708,9 @@ devpi command reference (server)
                             deprecation warnings [False]
 
     devpi-web doczip options:
+      --doc-iframe-sandbox SANDBOX
+                            value to use for 'sandbox' attribute of documentation
+                            'iframe'. [allow-scripts]
       --documentation-path DOCUMENTATION_PATH
                             path for unzipped documentation. By default the
                             --serverdir is used. [None]
