@@ -1,1 +1,0 @@
-``doc.pt``: Add ``sandbox`` attribute with default value ``allow-scripts`` to ``iframe``.

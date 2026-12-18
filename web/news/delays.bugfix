@@ -1,1 +1,0 @@
-Use ``time.monotonic()`` for thread delays, so adjusting server time doesn't affect them.

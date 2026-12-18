@@ -1,1 +1,0 @@
-Removed setuptools pin as pyramid has it itself by now and with 2.2a1 doesn't need it anymore.

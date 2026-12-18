@@ -1,1 +1,0 @@
-Add setuptools<=81 pin as pyramid_chameleon still requires it at 0.3 without declaring it as a dependency.

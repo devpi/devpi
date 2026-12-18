@@ -2,6 +2,39 @@
 
 .. towncrier release notes start
 
+5.3.0 (2026-12-18)
+==================
+
+Features
+--------
+
+- Added ``--doc-iframe-sandbox`` option with default ``allow-scripts`` to configure the ``sandbox`` attribute of the documentation iframe.
+
+Bug Fixes
+---------
+
+- Use ``time.monotonic()`` for thread delays, so adjusting server time doesn't affect them.
+
+- ``doc.pt``: Add ``sandbox`` attribute with default value ``allow-scripts`` to ``iframe``.
+
+- ``doc.pt``: Removed obsolete ``scrolling`` attribute from ``iframe``.
+
+- Prevent path for unpacked documentation to be at wrong level due to unexpected traversal from any given part.
+
+- Hide ``serial`` field from search help of Whoosh backend.
+
+Other Changes
+-------------
+
+- ``doc.pt``: Remove unnecessary ``type`` attribute from script tag.
+
+- ``doc.pt``: Use ``main_template`` macro as base.
+
+- Require devpi-server >= 6.18.0 to use its normalized name helpers.
+
+- Add setuptools<=81 pin as pyramid_chameleon still requires it at 0.3 without declaring it as a dependency.
+
+
 5.2.0 (2026-10-26)
 ==================
 

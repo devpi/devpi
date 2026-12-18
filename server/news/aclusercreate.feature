@@ -1,1 +1,0 @@
-Added new option ``--acl-user-create`` to set who is allowed to register new users.

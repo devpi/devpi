@@ -1,1 +1,0 @@
-Prevent path for unpacked documentation to be at wrong level due to unexpected traversal from any given part.

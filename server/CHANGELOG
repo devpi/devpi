@@ -2,6 +2,29 @@
 
 .. towncrier release notes start
 
+6.22.0 (2026-12-18)
+===================
+
+Features
+--------
+
+- Added new option ``--acl-user-create`` to set who is allowed to register new users.
+
+Bug Fixes
+---------
+
+- Block "." and ".." versions from being used.
+
+Other Changes
+-------------
+
+- Before 6.22.0 the default for ``--acl-user-create`` was ``:ANONYMOUS:``, so everyone could register by default. This has been changed to ``root`` user as the new default. If you rely on the old behavior, you have to explicitly supply the option.
+
+- Require ``upload`` permission on source index when pushing to an external index.
+
+- Removed setuptools pin as pyramid has it itself by now and with 2.2a1 doesn't need it anymore.
+
+
 6.21.0 (2026-10-26)
 ===================
 

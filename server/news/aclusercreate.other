@@ -1,1 +1,0 @@
-Before 6.22.0 the default for ``--acl-user-create`` was ``:ANONYMOUS:``, so everyone could register by default. This has been changed to ``root`` user as the new default. If you rely on the old behavior, you have to explicitly supply the option.
