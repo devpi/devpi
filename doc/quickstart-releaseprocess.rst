@@ -150,8 +150,8 @@ install`` of a pypi package using the index from our already running server::
       Downloading toml-0.10.2-py2.py3-none-any.whl (16 kB)
     Collecting typing_extensions==4.15.0
       Downloading typing_extensions-4.15.0-py3-none-any.whl (44 kB)
-    Requirement already satisfied: packaging in /tmp/docenv/lib/python3.9/site-packages (from pytest==8.3.5) (26.0)
-    Requirement already satisfied: tomli>=1 in /tmp/docenv/lib/python3.9/site-packages (from pytest==8.3.5) (2.4.0)
+    Requirement already satisfied: packaging in /tmp/docenv/lib/python3.9/site-packages (from pytest==8.3.5) (26.4)
+    Requirement already satisfied: tomli>=1 in /tmp/docenv/lib/python3.9/site-packages (from pytest==8.3.5) (2.5.0)
     Installing collected packages: typing_extensions, toml, py, pluggy, iniconfig, attrs, exceptiongroup, pytest
     Successfully installed attrs-23.1.0 exceptiongroup-1.3.1 iniconfig-2.0.0 pluggy-1.6.0 py-1.11.0 pytest-8.3.5 toml-0.10.2 typing_extensions-4.15.0
 
@@ -249,7 +249,7 @@ If you have a package which uses tox_ for testing you may now invoke::
     unpacking /tmp/devpi-test0/downloads/example-1.0.tar.gz to /tmp/devpi-test0/targz
     --> .$ /home/devpi/devpi/bin/tox --installpkg /tmp/devpi-test0/downloads/example-1.0.tar.gz --recreate --result-json /tmp/devpi-test0/targz/toxreport.json -c /tmp/devpi-test0/targz/example-1.0/tox.ini -q  [PIP_INDEX_URL=URL('http://****:****@localhost:3141/testuser/dev/+simple/')]
     ============================= test session starts ==============================
-    platform linux -- Python 3.9.22, pytest-8.3.5, pluggy-1.6.0
+    platform linux -- Python 3.9.22, pytest-8.3.5, pluggy-1.7.0
     cachedir: .tox/py/.pytest_cache
     rootdir: /home/runner/work/devpi/devpi
     configfile: pyproject.toml
