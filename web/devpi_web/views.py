@@ -480,7 +480,7 @@ def get_files_info(request, linkstore, *, show_toxresults=False):
 
 
 def get_inheritance_info(index):
-    if hasattr(index, "index_bases"):
+    if hasattr(index, "index_bases") and hasattr(index.index_bases, "inheritance_info"):
         inheritance_info_jsonable = index.index_bases.inheritance_info.jsonable()
         return dict(
             inheritance_info=inheritance_info_jsonable,
@@ -494,21 +494,24 @@ def get_inheritance_info(index):
 
 
 def get_merge_info(index, project):
-    if hasattr(index, "index_bases"):
+    if hasattr(index, "index_bases") and hasattr(
+        index.index_bases, "get_project_inheritance_info"
+    ):
         project_inheritance_info = index.index_bases.get_project_inheritance_info(
             project
         )
-        project_inheritance_info_jsonable = project_inheritance_info.jsonable()
-        return dict(
-            blocked_remote_name=project_inheritance_info.blocked_remote_name,
-            has_project_from_remote=project_inheritance_info.has_project_from_remote,
-            project_inheritance_info=project_inheritance_info_jsonable,
-            reasons=[
-                reason
-                for ti in project_inheritance_info_jsonable["traversal_infos"]
-                if (reason := ti.get("reason"))
-            ],
-        )
+        if hasattr(project_inheritance_info, "jsonable"):
+            project_inheritance_info_jsonable = project_inheritance_info.jsonable()
+            return dict(
+                blocked_remote_name=project_inheritance_info.blocked_remote_name,
+                has_project_from_remote=project_inheritance_info.has_project_from_remote,
+                project_inheritance_info=project_inheritance_info_jsonable,
+                reasons=[
+                    reason
+                    for ti in project_inheritance_info_jsonable["traversal_infos"]
+                    if (reason := ti.get("reason"))
+                ],
+            )
     whitelist_info = index.get_mirror_whitelist_info(project)
     return dict(
         blocked_remote_name=whitelist_info["blocked_by_mirror_whitelist"],
