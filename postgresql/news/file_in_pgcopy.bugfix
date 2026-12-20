@@ -1,0 +1,1 @@
+Fix ``FileIn`` PGCOPY binary stream parsing for non-empty header extensions, chunked writes, single-write trailers, duplicate tuples, and invalid-state errors.

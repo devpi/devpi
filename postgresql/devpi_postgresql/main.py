@@ -78,27 +78,46 @@ class FileIn(RawIOBase):
         data_bytes_read = 0
         while True:
             if self._state == "data":
-                to_read = min(
-                    self._data_size - self.target_f.tell(),
-                    len(data) - data_bytes_read)
-                if to_read > 0:
-                    chunk = data[data_bytes_read:]
-                    self.target_f.write(chunk)
-                    return len(chunk)
+                remaining = self._data_size - self.target_f.tell()
+                if remaining > 0:
+                    to_read = min(remaining, len(data) - data_bytes_read)
+                    if to_read <= 0:
+                        break
+                    chunk = data[data_bytes_read:data_bytes_read + to_read]
+                    written = self.target_f.write(chunk)
+                    if not written:
+                        raise RuntimeError("Can't write data to target file")
+                    data_bytes_read += written
+                    if self.target_f.tell() < self._data_size:
+                        continue
                 self._set_state("tuplecount", 2)
                 continue
+            if self._state == "headerext":
+                remaining = self._to_read - self._state_bytes_read
+                to_read = min(remaining, len(data) - data_bytes_read)
+                if to_read <= 0:
+                    break
+                data_bytes_read += to_read
+                self._state_bytes_read += to_read
+                if self._state_bytes_read < self._to_read:
+                    break
+                self._set_state("tuplecount", 2)
+                continue
+            if data_bytes_read >= len(data):
+                break
             to_read = min(
-                self._to_read,
+                self._to_read - self._state_bytes_read,
                 len(self._read_buffer) - self._state_bytes_read)
             if to_read <= 0:
                 # buffer size exceeded or something else wrong
                 raise RuntimeError("Can't read more data")
             chunk = data[data_bytes_read:data_bytes_read + to_read]
+            chunk_len = len(chunk)
             self._read_buffer[
                 self._state_bytes_read:
-                self._state_bytes_read + to_read] = chunk
-            data_bytes_read += len(chunk)
-            self._state_bytes_read += len(chunk)
+                self._state_bytes_read + chunk_len] = chunk
+            data_bytes_read += chunk_len
+            self._state_bytes_read += chunk_len
             if self._state_bytes_read < self._to_read:
                 break
             if self._state == "signature":
@@ -118,24 +137,25 @@ class FileIn(RawIOBase):
                     self._set_state("tuplecount", 2)
                 else:
                     self._set_state("headerext", headerextsize)
-            elif self._state == "headerextsize":
-                self._set_state("tuplecount", 2)
             elif self._state == "tuplecount":
                 tuplecount = int.from_bytes(self._read_buffer[:self._to_read], "big")
-                if tuplecount == 1:
-                    self._set_state("datasize", 4)
-                elif tuplecount == 65535:
+                if tuplecount == 65535:
                     self._set_state("finished", 0)
-                    break
                 elif self._data_size != -1:
                     raise RuntimeError("More than one tuple")
+                elif tuplecount == 1:
+                    self._set_state("datasize", 4)
                 else:
                     raise RuntimeError(f"Invalid tuple count {tuplecount!r}")
             elif self._state == "datasize":
-                self._data_size = int.from_bytes(self._read_buffer[:self._to_read], "big")
+                data_size = int.from_bytes(
+                    self._read_buffer[:self._to_read], "big", signed=True)
+                if data_size < 0:
+                    raise RuntimeError(f"Invalid data size {data_size!r}")
+                self._data_size = data_size
                 self._set_state("data", 0)
             else:
-                raise RuntimeError("Invalid state {state!r}")
+                raise RuntimeError(f"Invalid state {self._state!r}")
         return data_bytes_read
 
 
