@@ -56,6 +56,8 @@ def test_splitbasename(releasename, expected):
     ("cryptography-39.0.0-pp38-pypy38_pp73-macosx_10_12_x86_64.whl", ("3.8", "bdist_wheel")),
     ("argon2_cffi-18.2.0.dev0.0-pp2510-pypy_41-macosx_10_13_x86_64.whl", ("2.5.1.0", "bdist_wheel")),
     ("h5py-3.6.0-cp310-cp310-win_amd64.whl", ("3.10", "bdist_wheel")),
+    ("backrefs-8.0-py310-none-any.whl", ("3.10", "bdist_wheel")),
+    ("backrefs-8.0-py314-none-any.whl", ("3.14", "bdist_wheel")),
     ("h5py-3.6.0-cp319-cp319-win_amd64.whl", ("3.19", "bdist_wheel")),
     ("h5py-3.6.0-cp399-cp399-win_amd64.whl", ("3.99", "bdist_wheel")),
 ])
