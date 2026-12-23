@@ -42,7 +42,7 @@ client provides the :ref:`cmdref_use` sub-command to achieve this purpose::
    /tmp/docenv/uv.toml: no config file exists
    always-set-cfg: no
    
-where ``http://devpi.mydomain:3141`` is the **base url** to a given `devpi`_ 
+where ``http://localhost:3141/`` is the **base url** to a given `devpi`_ 
 server. To use an index, users must specify an API endpoint defined as:
 
    current API endpoints to the ones obtained from the given url. If already 
@@ -87,8 +87,8 @@ See :ref:`devpi_um_indices_list` for additional information on this command.
 Creating an Index
 -----------------
 
-As explained in the previous chapter, once a new user is logged in, 
-he or she doesn't have any index associated to his or her username::
+As explained in the previous chapter, when a new user is first logged in, 
+there isn't any index associated with their username::
 
    $ devpi use
    current devpi index: http://localhost:3141/root/pypi (logged in as emilie)
@@ -188,7 +188,7 @@ which has the following definition on the server side::
 :note: While it is possible to create an infinity of indices for a user, 
        this number should to keep to a minimum. As explained in 
        :ref:`label_userman_concepts_chapter`, it is often preferable to modify 
-       the bases of an existing index to say work on a package from another user 
+       the bases of an existing index (e.g., to work on a package from another user) 
        rather than creating a new one. 
        
        A typical use would be to have a user **production** index ``prod``  
