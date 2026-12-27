@@ -81,6 +81,26 @@ def test_empty_export(tmpdir, terminalwriter, xom):
         make_export(tmpdir, terminalwriter, xom)
 
 
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("devpi-export", "new or empty destination for data from --serverdir."),
+        ("devpi-import", "source of the data to import into --serverdir."),
+    ],
+)
+def test_import_export_help(command, expected, capsys):
+    from devpi_server.importexport import export
+    from devpi_server.importexport import import_
+
+    main = export if command == "devpi-export" else import_
+    with pytest.raises(SystemExit) as excinfo:
+        main(argv=[command, "--help"])
+    assert excinfo.value.code == 0
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert f"directory {expected}" in help_text
+    assert f"{expected} [None]" not in help_text
+
+
 def test_export_empty_serverdir(tmpdir, capfd, monkeypatch, storage_args):
     from devpi_server.importexport import export
     empty = tmpdir.join("empty").ensure(dir=True)

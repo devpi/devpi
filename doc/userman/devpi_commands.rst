@@ -733,7 +733,7 @@ devpi command reference (server)
     Export the data of a devpi-server instance.
 
     positional arguments:
-      directory
+      directory             new or empty destination for data from --serverdir.
 
     options:
       -h, --help            Show this help message and exit.
@@ -774,7 +774,7 @@ devpi command reference (server)
     Import previously exported data into a new devpi-server instance.
 
     positional arguments:
-      directory
+      directory             source of the data to import into --serverdir.
 
     options:
       -h, --help            Show this help message and exit.
