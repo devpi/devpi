@@ -258,6 +258,26 @@ A mirroring index can be created by using ``type=mirror`` and setting the
      volatile=True
      mirror_url=https://test.pypi.org/simple/
 
+To mirror an index on another devpi server, use its Simple API URL.
+For example, to mirror ``root/internal`` on ``host1``::
+
+   $ devpi index -c internal-mirror type=mirror mirror_url=http://host1/root/internal/+simple/
+
+The ``+simple/`` suffix matters. The URL without it serves the index metadata.
+
+.. warning::
+
+   Changing ``mirror_url`` on an existing mirror can leave it serving cached
+   project links. If the new upstream reports a lower serial than the one
+   cached from the previous upstream, or sends no serial, devpi logs a
+   ``serial mismatch`` and rejects the refresh.
+
+   Use a new mirror index when changing to an unrelated upstream. If the new
+   upstream serves the desired packages but its serials cannot be compared
+   with the cached serials, setting ``mirror_ignore_serial_header=True`` on
+   the mirror allows the refresh. This also allows responses with lower
+   serials, so use it only for an upstream you expect to behave this way.
+
 Additionally you can set ``mirror_web_url_fmt`` if you want links to the
 original mirror in the web interface. For *root/pypi* the default
 for ``mirror_web_url_fmt`` is ``https://pypi.org/project/{name}/``. That is
