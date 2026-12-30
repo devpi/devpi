@@ -1,6 +1,23 @@
 How To Contribute
 =================
 
+AI policy
+---------
+
+.. note::
+
+  The devpi project refuses AI/LLM generated code and documentation. The main concern is the yet unsolved copyright for LLM generated code and text. There are more concerns, but this is not the place to express them.
+
+When creating an issue or a pull request you must disclose any AI usage, as well as details on how it was used. If your contribution is free from any AI usage, please also disclose that so we can be sure you have read this policy.
+
+Discussions inside the devpi project community (on GitHub, mailing list etc) should be in your own voice. Avoid using AI to modify what you want to say unless you require assistance to have a voice at all.
+
+Promotion for usage of AI tools is forbidden in the devpi community.
+
+Pure AI bots will be blocked. If we ever change our policy we can use the tools ourselves without going through an intermediary.
+
+This is subject to change as the maintainers are in continuous discussion about the use of AI workflows in programming and its legal status.
+
 Reporting Bugs
 --------------
 
