@@ -1,0 +1,2 @@
+fix #1078: Clarify the source and destination directories in the help for
+``devpi-export`` and ``devpi-import``.

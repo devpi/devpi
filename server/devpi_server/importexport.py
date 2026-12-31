@@ -26,6 +26,7 @@ from devpi_server.model import is_valid_name
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import cast
+import argparse
 import itertools
 import json
 import logging
@@ -94,7 +95,11 @@ def export(pluginmanager=None, argv=None):
         parser.add_storage_options()
         parser.add_export_options()
         parser.add_hard_links_option()
-        parser.add_argument("directory")
+        parser.add_argument(
+            "directory",
+            default=argparse.SUPPRESS,
+            help="new or empty destination for data from --serverdir.",
+        )
         config = runner.get_config(argv, parser=parser)
         runner.configure_logging(config.args)
         if not config.nodeinfo_path.exists():
@@ -150,7 +155,11 @@ def import_(pluginmanager=None, argv=None):
         parser.add_init_options()
         parser.add_import_options()
         parser.add_hard_links_option()
-        parser.add_argument("directory")
+        parser.add_argument(
+            "directory",
+            default=argparse.SUPPRESS,
+            help="source of the data to import into --serverdir.",
+        )
         config = runner.get_config(argv, parser=parser)
         runner.configure_logging(config.args)
         if config.nodeinfo_path.exists():
